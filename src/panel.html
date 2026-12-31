@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Pivot</title>
+    <link rel="stylesheet" href="panel.css" />
+    <script type="module" src="panel.js"></script>
+  </head>
+  <body>
+    <form id="form">
+      <label for="input">Domain, IP address, email or link</label>
+      <div class="row">
+        <input id="input" type="text" autocomplete="off" spellcheck="false" />
+        <button type="submit">Explain</button>
+      </div>
+    </form>
+
+    <main>
+      <section id="intro">
+        <p>Select a domain, IP address or email on any page, right-click it, and choose <strong>Explain with Pivot</strong>.</p>
+        <p>You'll see what each signal shows, what it doesn't prove, and what to check next.</p>
+      </section>
+
+      <nav id="choices" aria-label="Items found in your selection" hidden></nav>
+
+      <section id="report" hidden>
+        <h1 id="subject"></h1>
+        <p id="status" role="status"></p>
+        <div id="cards"></div>
+        <section id="gaps">
+          <h2>What Pivot didn't check</h2>
+          <ul id="gap-list"></ul>
+        </section>
+        <details>
+          <summary>What was sent, and where</summary>
+          <dl id="sent"></dl>
+        </details>
+      </section>
+    </main>
+    <noscript>Pivot needs JavaScript.</noscript>
+  </body>
+</html>

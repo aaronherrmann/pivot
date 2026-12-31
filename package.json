@@ -1,0 +1,11 @@
+{
+  "name": "pivot",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "update-suffixes": "node scripts/update-suffixes.js"
+  }
+}
