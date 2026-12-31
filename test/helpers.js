@@ -20,7 +20,9 @@ export const throwawayEmail = new Set(data("throwaway-email.txt").toString().spl
 export function fakeNet(routes) {
   const saved = {};
   const calls = [];
+  const answers = {};
   const net = createNet({
+    session: { get: async (k) => ({ [k]: answers[k] }), set: async (o) => void Object.assign(answers, o) },
     store: { get: async (k) => ({ [k]: saved[k] }), set: async (o) => void Object.assign(saved, o) },
     fetch: async (url) => {
       calls.push(url);

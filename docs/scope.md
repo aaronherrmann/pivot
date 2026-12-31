@@ -28,8 +28,8 @@ Any web address, in any form. Pivot takes the domain out of it and judges that.
 | A defanged address | `hxxps://shop[.]example[.]com` | Handled |
 | The part of an email after the @ | `billing@shop.example.com` | Handled, on the email's own marker |
 | A link hidden behind other words | "Pay your invoice" | Handled. It gets a marker only when something stands out |
-| An email link (`mailto:`) hidden behind other words | "Contact us" | **Not yet** |
-| An address wrapped inside another | `https://example.com/redirect?url=https%3A%2F%2Fexample.net` | **Not yet.** Pivot sees only the outer domain |
+| An email link (`mailto:`) hidden behind other words | "Contact us" | Handled. It gets a marker only when something stands out |
+| An address wrapped inside another | `https://example.com/redirect?url=https%3A%2F%2Fexample.net` | Handled. The marker shows whichever address stands out, and the panel offers both |
 
 Subdomains and paths matter for showing who controls a page. Age, ending and registrar belong to the registered domain, `example.com` here.
 
@@ -37,14 +37,12 @@ Subdomains and paths matter for showing who controls a page. Age, ending and reg
 
 | Signal | Rule | Can a marker use it? |
 |---|---|---|
-| New | Registered less than 30 days ago | Only if the reviewer turns on automatic lookups, once those are built. See [Data sources](data-sources.md#new-domains) |
+| New | Registered less than 30 days ago | Only if the reviewer turns on automatic lookups. See [Data sources](data-sources.md#new-domains) |
 | Risky ending | On Pivot's short list of endings with high published abuse rates | Yes, with nothing sent |
 | Risky registrar | On Pivot's short list of registrars with high published abuse rates | The same. The registrar comes with the domain age lookup |
 | Borrowed name | Uses a well-known company's name, but isn't theirs | Yes, already does |
 
 Two of these together are a stronger reason to look than one, and the explanation should say so. None of them is proof. Every honest new business starts with a new domain, and most domains with a risky ending aren't reported for anything.
-
-**Today:** a domain counts as new for 90 days, not 30, and endings and registrars aren't checked.
 
 ## How it works
 
@@ -58,7 +56,7 @@ Orange means "worth a look". It never means "bad", and a ring never means "safe"
 
 1. **Explain, don't judge.** No scores, verdicts or red "malicious" labels. Every finding says what it shows, what it doesn't prove and what to check next.
 2. **Never let quiet mean safe.** Say what wasn't checked. A failed check is reported as failed, never as clean.
-3. **Marking a page sends nothing out.** Markers use only data that ships with Pivot, or lists it downloads whole. Looking up one item needs a click. The one planned exception is automatic domain lookups, which stay off until the reviewer turns them on.
+3. **Marking a page sends nothing out.** Markers use only data that ships with Pivot, or lists it downloads whole. Looking up one item needs a click. The one exception is automatic domain lookups, which stay off until the reviewer turns them on.
 4. **Prefer facts that change slowly.** "This network is a mobile carrier" stays true for years. Pivot's base version runs on facts like that, with no server, account or paid API.
 5. **Use orange sparingly.** If everything turns orange, nothing stands out. Every new reason for orange needs a test for what it should leave alone.
 6. **No single provider.** Each check is a separate file, and any of them can be removed.
@@ -115,11 +113,10 @@ Answer these before building:
 
 These are proposals, based on where [the test cases](test-cases.md) fall short today.
 
-1. **Add the domain signals above:** the 30-day rule, risky endings, registrars, and the two missing URL forms.
-2. **Notice patterns across a page,** such as many similar new accounts. No single item gives these away.
-3. **Suggest checking domain age** when an email uses its own domain, since a lapsed domain can hand an account to a stranger.
-4. **Cover more mobile carriers,** so the shared address warning appears wherever it should.
-5. **Try it on real review tools,** and see how many markers turn orange on an ordinary page.
+1. **Notice patterns across a page,** such as many similar new accounts. No single item gives these away.
+2. **Suggest checking domain age** when an email uses its own domain, since a lapsed domain can hand an account to a stranger.
+3. **Cover more mobile carriers,** so the shared address warning appears wherever it should.
+4. **Try it on real review tools,** and see how many markers turn orange on an ordinary page.
 
 ## Where this is heading
 

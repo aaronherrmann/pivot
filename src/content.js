@@ -2,7 +2,8 @@
 //
 // Markers float above the page in their own layer. The page's own elements are never changed,
 // so copying text still works and sites built with frameworks such as React don't break.
-// The text goes to Pivot's background worker, never to the network.
+// The text goes to Pivot's background worker, never to the network. If the person turns on automatic
+// age checks, the registered domains that are visible on screen are looked up too.
 (() => {
   if (globalThis.pivotMarkers) return;
   globalThis.pivotMarkers = true;
@@ -122,7 +123,7 @@
         forget(link);
         // A link whose own text already carries a marker doesn't need a second one.
         const marked = [...marksOf.keys()].some((node) => node !== link && link.contains(node));
-        if (item && link.isConnected && !marked) addMark(link, item, () => link.getClientRects());
+        if (item && link.isConnected && !marked) addMark(link, item, () => link.getClientRects(), { onlyIfNotable: true });
       });
       refresh();
     }
@@ -148,12 +149,12 @@
     addMark(node, item, () => range.getClientRects());
   }
 
-  function addMark(owner, item, rects) {
+  function addMark(owner, item, rects, { onlyIfNotable = false } = {}) {
     if (layer.childElementCount > MAX_MARKERS) return;
     const button = document.createElement("button");
     button.className = "mark";
     button.hidden = true;
-    const mark = { item, rects, button, element: owner.nodeType === Node.TEXT_NODE ? owner.parentElement : owner };
+    const mark = { item, rects, button, onlyIfNotable, element: owner.nodeType === Node.TEXT_NODE ? owner.parentElement : owner };
     button.addEventListener("click", (event) => {
       event.stopPropagation();
       openMark === mark ? closeCard() : openCard(mark);
@@ -176,10 +177,51 @@
       .map(({ kind, key }) => ({ kind, values: [...(groups.get(key) ?? [])].filter((v) => v !== item.value.toLowerCase()) }))
       .filter(({ values }) => values.length);
 
+  const agesFor = (item) => item.domains.map((domain) => ages.get(domain)).filter(Boolean);
+  const signsFor = (item) => agesFor(item).reduce((total, age) => total + age.signs, item.signs);
+
   const reasonsFor = (item) => [
     ...item.reasons,
+    ...agesFor(item).flatMap((age) => age.reasons),
     ...relatedTo(item).filter((r) => r.kind === "inbox").map((r) => RELATED.inbox(r.values.length)),
   ];
+
+  // ---- Automatic age checks, off unless the person turned them on
+
+  const ages = new Map(); // Registered domain -> { reasons, background, signs }
+  let checkAges = false;
+  let checking = false;
+
+  async function checkVisibleAges() {
+    if (!checkAges || checking || stopped) return;
+    const wanted = new Set();
+    for (const { item, visible } of [...marksOf.values()].flat()) {
+      if (!visible) continue;
+      for (const domain of item.domains) {
+        const ownSite = location.hostname === domain || location.hostname.endsWith(`.${domain}`);
+        if (!ages.has(domain) && !ownSite) wanted.add(domain);
+      }
+    }
+    if (!wanted.size) return;
+    checking = true;
+    const batch = [...wanted].slice(0, 3); // Small batches, so markers update as answers arrive.
+    const answers = await send({ type: "ages", domains: batch });
+    checking = false;
+    if (!answers) return; // Turned off meanwhile, or failed. Try again when the page next moves.
+    for (const domain of batch) ages.set(domain, answers[domain]);
+    refresh();
+  }
+
+  const useSetting = (value) => {
+    checkAges = value === true;
+    checkVisibleAges();
+  };
+  chrome.storage.local.get("checkAges").then((saved) => useSetting(saved.checkAges));
+  chrome.storage.local.onChanged.addListener((changes) => {
+    if (changes.checkAges && !stopped) useSetting(changes.checkAges.newValue);
+  });
+
+  // ---- Colors and counts
 
   let lastCount = 0;
   function refresh() {
@@ -193,8 +235,10 @@
       }
     }
     const notable = new Set();
-    for (const { item, button } of marks) {
+    for (const mark of marks) {
+      const { item, button } = mark;
       const stands = reasonsFor(item).length > 0;
+      mark.shown = stands || !mark.onlyIfNotable;
       if (stands) notable.add(item.value);
       button.classList.toggle("notable", stands);
       button.tabIndex = stands ? 0 : -1;
@@ -241,10 +285,12 @@
       return { mark, box: visible ? box : null };
     });
     for (const { mark, box } of moves) {
-      mark.button.hidden = !box;
+      mark.visible = Boolean(box);
+      mark.button.hidden = !box || !mark.shown;
       if (box) mark.button.style.transform = `translate(${Math.min(box.right - 8, innerWidth - 20)}px, ${Math.max(box.top - 11, 0)}px)`;
     }
     if (openMark) openMark.button.hidden ? closeCard() : placeCard();
+    checkVisibleAges();
   }
 
   // ---- The card behind each marker
@@ -255,7 +301,13 @@
     const { item } = mark;
     const related = relatedTo(item);
     const reasons = reasonsFor(item);
-    const quiet = [...item.background, ...related.filter((r) => r.kind !== "inbox").map((r) => RELATED[r.kind](r.values.length))];
+    const unasked = item.domains.some((domain) => !ages.has(domain));
+    const quiet = [
+      ...item.background,
+      ...agesFor(item).flatMap((age) => age.background),
+      ...(unasked ? ["Domain age not checked yet"] : []),
+      ...related.filter((r) => r.kind !== "inbox").map((r) => RELATED[r.kind](r.values.length)),
+    ];
 
     const make = (tag, text, className = "") => Object.assign(document.createElement(tag), { textContent: text, className });
     const list = make("ul", "");
@@ -270,7 +322,7 @@
       make("small", reasons.length ? "Worth investigating" : `Nothing stands out in this ${TITLES[item.type]} itself`),
       make("strong", item.value),
       ...(list.childElementCount ? [list] : []),
-      make("small", item.combined ? "Together, a stronger reason to look. Still not proof." : reasons.length ? "A reason to look, not proof of abuse." : "That's not a clean bill of health."),
+      make("small", signsFor(item) > 1 ? "Together, a stronger reason to look. Still not proof." : reasons.length ? "A reason to look, not proof of abuse." : "That's not a clean bill of health."),
       pivot,
     );
     card.hidden = false;

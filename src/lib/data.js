@@ -21,6 +21,6 @@ export async function createContext() {
     domains: createDomainTools(suffixes),
     networks: createNetworks(blocks, owners),
     throwawayEmail: new Set(throwaway.split("\n").filter(Boolean)),
-    net: createNet({ fetch: (...args) => fetch(...args), store: chrome.storage.local }),
+    net: createNet({ fetch: (...args) => fetch(...args), store: chrome.storage.local, session: chrome.storage.session }),
   };
 }

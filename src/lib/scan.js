@@ -1,9 +1,11 @@
 // Looks through the text of a page and says which items deserve a second look.
-// Uses only sources marked `local`, so nothing on the page is ever sent anywhere.
+// Uses only sources marked `local`, so nothing on the page is sent anywhere.
+// ages.js holds the one exception, which stays off until the person turns it on.
 import { locate } from "./detect.js";
 import { warningSigns } from "./combine.js";
+import { isUnder } from "./domains.js";
 import { ipv4ToNumber, ipv6Groups } from "./ip.js";
-import { EMAIL_PROVIDERS, SAME_INBOX } from "../data/services.js";
+import { BRANDS, EMAIL_PROVIDERS, PUBLISHING_SERVICES, SAME_INBOX, SHORTENERS } from "../data/services.js";
 import { sources } from "../sources/index.js";
 
 const localSources = sources.filter((s) => s.local);
@@ -32,6 +34,20 @@ function connections(indicator) {
   return [];
 }
 
+const WELL_KNOWN = [
+  ...EMAIL_PROVIDERS.keys(),
+  ...PUBLISHING_SERVICES.map((s) => s.domain),
+  ...SHORTENERS,
+  ...[...BRANDS.values()].flatMap(([, official]) => official),
+];
+
+/** The registered domain whose age would tell us something, or null for well-known services. */
+function domainToCheck(indicator, { domains }) {
+  const host = indicator.domain ?? indicator.value;
+  if (!indicator.registrable || domains.sharedSuffix(host)) return null;
+  return WELL_KNOWN.some((known) => isUnder(known, indicator.registrable)) ? null : indicator.registrable;
+}
+
 async function glance(indicator, context) {
   const results = await Promise.all(
     localSources
@@ -46,7 +62,8 @@ async function glance(indicator, context) {
     text: indicator.type === "domain" ? indicator.value + indicator.path : indicator.value,
     reasons: shown.filter(stands).map((r) => r.headline),
     background: shown.filter((r) => !stands(r)).map((r) => r.headline),
-    combined: warningSigns(results).length > 1,
+    signs: warningSigns(results).length,
+    domains: [domainToCheck(indicator, context)].filter(Boolean),
     connections: connections(indicator),
   };
 }
@@ -75,6 +92,7 @@ export function createScanner(context) {
       ...main,
       text: [main, ...rest].map((item) => item.text).join(" "),
       background: [note, ...main.background],
+      domains: [...new Set([main, ...rest].flatMap((item) => item.domains))],
     };
   }
 
@@ -90,7 +108,7 @@ export function createScanner(context) {
           ),
         ),
       ),
-    /** Links are only reported when something stands out. @returns one item or null for each link */
+    /** @returns for each link, the item that stands out, or else the first, or null */
     links: (links) =>
       Promise.all(
         links.map(async (link) => {
@@ -98,7 +116,7 @@ export function createScanner(context) {
           const text = link.startsWith("mailto:") ? link.replaceAll("%40", "@").replaceAll("%2C", ",") : link;
           const places = locate(text, context.domains).filter(({ indicator }) => !indicator.reserved);
           const items = await Promise.all(places.map(lookThrough));
-          return items.find((item) => item.reasons.length) ?? null;
+          return items.find((item) => item.reasons.length) ?? items[0] ?? null;
         }),
       ),
   };

@@ -228,6 +228,13 @@ function action(text, className, run) {
   return button;
 }
 
+const ageBox = $("check-ages");
+ageBox.checked = (await chrome.storage.local.get("checkAges")).checkAges === true;
+ageBox.addEventListener("change", () => {
+  chrome.storage.local.set({ checkAges: ageBox.checked });
+  showSite();
+});
+
 async function turnOff(patterns) {
   await chrome.permissions.remove({ origins: patterns });
   for (const tab of await chrome.tabs.query({})) {
@@ -245,7 +252,9 @@ async function showSite() {
     $("site-note").textContent = note;
     $("site-actions").replaceChildren(...actions);
   };
-  const privacy = "Pages are read on your computer. Nothing on them is sent anywhere.";
+  const privacy = ageBox.checked
+    ? "Pages are read on your computer. Only the domains you can see are sent out, as described below."
+    : "Pages are read on your computer. Nothing on them is sent anywhere.";
 
   if (patterns.includes(EVERY_SITE)) {
     set("Markers are on for every site", privacy, action("Turn off", "quiet", () => turnOff(patterns)));

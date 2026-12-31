@@ -3,7 +3,8 @@
 
 const TIMEOUT_MS = 12_000;
 
-export function createNet({ fetch, store }) {
+/** `session` keeps answers in memory only, until the browser closes. */
+export function createNet({ fetch, store, session }) {
   async function request(url) {
     const once = () =>
       fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS), credentials: "omit", referrerPolicy: "no-referrer" });
@@ -17,6 +18,15 @@ export function createNet({ fetch, store }) {
   return {
     request,
 
+    /** The answer saved under this key, or a new one from ask(). Failures aren't saved. */
+    async recall(key, ask) {
+      const saved = (await session.get(key))[key];
+      if (saved) return saved;
+      const answer = await ask();
+      await session.set({ [key]: answer });
+      return answer;
+    },
+
     /**
      * Download a one-entry-per-line list and keep it for maxAgeMs.
      * A list shorter than minEntries is treated as a failure, because an empty
@@ -27,8 +37,8 @@ export function createNet({ fetch, store }) {
       if (last && Date.now() - last.at < 5 * 60_000) return last.result;
       const result = downloadList(url, options);
       recent.set(url, { at: Date.now(), result });
-      // Allow another try soon after a failure.
-      result.catch(() => setTimeout(() => recent.delete(url), 10_000));
+      // Allow another try ten seconds after a failure.
+      result.catch(() => recent.set(url, { at: Date.now() - 5 * 60_000 + 10_000, result }));
       return result;
     },
   };

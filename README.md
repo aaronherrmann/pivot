@@ -32,7 +32,8 @@ It needs Chrome 119 or later. There's nothing to build, and no account or key to
 | Throwaway email | Emails | [disposable-email-domains](https://github.com/disposable-email-domains/disposable-email-domains), ships with Pivot | Yes |
 | Who runs this address | IP addresses | [ipverse](https://github.com/ipverse/as-ip-blocks) network data, ships with Pivot | Yes |
 | Tor | IPv4 addresses | [Tor Project exit list](https://check.torproject.org/torbulkexitlist), downloaded up to once an hour | Yes |
-| Domain age | Domains, emails | Registry records through [rdap.org](https://about.rdap.org/) | No, only when you open the panel |
+| Domain ending | Domains, emails | A short list that ships with Pivot | Yes |
+| Domain age and registrar | Domains, emails | Registry records through [rdap.org](https://about.rdap.org/) | Only if you turn on **Also flag new domains while marking** |
 
 Pivot also points out connections on the page, such as several email addresses that lead to the same inbox.
 
@@ -41,6 +42,7 @@ Pivot also points out connections on the page, such as several email addresses t
 | When | What is sent | To whom |
 |---|---|---|
 | Pivot marks a page | Nothing from the page | |
+| Pivot marks a page, with **Also flag new domains while marking** on (it starts off) | The registered domains you can see, such as example.com. Never the full link or the name in an email | rdap.org and each domain's registry |
 | You open an item in the panel | The registered domain. Nothing for IP addresses, or for email addresses at big providers such as Gmail | rdap.org and the domain's registry |
 | You open a **Pivot further** link | The item shown beside the link. For a web search on an email, that's the whole address | The site you open |
 

@@ -17,7 +17,7 @@ There is no build step, linter or dependency. To try a change, load the folder a
 
 ## Rules that must not break
 
-1. **Marking a page sends nothing about it.** Only sources with `local: true` may run during a scan, and they never put anything from the page in a request. The one planned exception is automatic domain lookups, off by default. See [new domains](docs/data-sources.md#new-domains).
+1. **Marking a page sends nothing about it.** Only sources with `local: true` may run during a scan, and they never put anything from the page in a request. The one exception is automatic domain lookups in `src/lib/ages.js`, off by default. See [new domains](docs/data-sources.md#new-domains).
 2. **The part of an email before the @ is never sent by a check.** The one exception is the web search link, which sends it only when the reviewer opens that link.
 3. **A failed check is never a clean result.** Throw an error, or return `unknown`.
 4. **Every finding has `shows`, `doesntProve` and `checkNext`.** No scores, and never call something "malicious" or "safe".
@@ -35,6 +35,8 @@ There is no build step, linter or dependency. To try a change, load the folder a
 | `src/panel.js`, `src/panel.html` | The side panel, including "Pivot further" and what wasn't checked |
 | `src/lib/detect.js` | Finds emails, IP addresses and domains in text, including forms such as `bad[.]com` |
 | `src/lib/scan.js` | Decides which markers are orange, and what connects items on a page |
+| `src/lib/ages.js`, `registry.js` | Domain age and registrar lookups, and the limits on them |
+| `src/lib/combine.js` | Says when several warning signs appear together |
 | `src/lib/data.js` | Loads the bundled data |
 | `src/lib/net.js` | The only way a source may use the network |
 | `src/sources/` | One file for each check, listed in `index.js` |

@@ -50,6 +50,8 @@ Pivot scans whole pages, so markers come only from sources with `local: true`. S
 
 A `notable` result from a local source turns the marker orange. Add `quiet: true` to the result when it calls for care, not suspicion. Mobile carriers do this, because otherwise every phone user would look suspect.
 
+Add `signal: true` when the finding is a warning sign about a domain. Pivot says so when two or more appear together.
+
 Data that ships with Pivot is in `src/data/`, and `src/lib/data.js` loads it. The scripts in `scripts/` refresh it.
 
 ## Returning nothing

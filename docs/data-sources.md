@@ -31,9 +31,9 @@ Known gaps:
 - rdap.org asks organizations that depend on it to support it, and suggests that frequent users contact registries directly.
 - **Check before a store release:** the Tor Project's and registries' terms for this use.
 
-## Proposed: risky endings and registrars
+## Risky endings and registrars
 
-Both would be short lists kept by hand in `src/data/`, each entry backed by a published figure. Rates matter more than totals: .com has the most phishing domains only because it's the biggest.
+Both are short lists kept by hand in `src/data/services.js`, each entry backed by a published figure. Rates matter more than totals: .com has the most phishing domains only because it's the biggest.
 
 | Kind | Starting list | Evidence |
 |---|---|---|
@@ -47,15 +47,15 @@ Both would be short lists kept by hand in `src/data/`, each entry backed by a pu
 
 ## New domains
 
-Pivot learns a domain's age and registrar from its registry today, one at a time, when a reviewer opens it. To turn a marker orange, it would have to know without being asked.
+Pivot learns a domain's age and registrar from its registry today, one at a time, when a reviewer opens it. To turn a marker orange, it has to know without being asked.
 
 | Choice | What leaves the browser | Good | Bad |
 |---|---|---|---|
 | **Look up when opened** (today) | The domain opened | Private and exact | A new domain looks ordinary until someone clicks |
-| **Look up automatically,** if the reviewer turns it on (working choice, not built yet) | Domains on the page, to their registries | Exact age and registrar, with no list to maintain | Breaks "marking sends nothing". Needs caching and rate limits. Some country domains have no public lookup |
+| **Look up automatically,** if the reviewer turns it on (built as a working choice, off by default) | Domains on the page, to their registries | Exact age and registrar, with no list to maintain | Breaks "marking sends nothing". Needs caching and rate limits. Some country domains have no public lookup |
 | **Download a daily list** | Nothing from the page | Private | No registrar, and a download of about 17 to 25 MB a day that someone has to build and host. The rights to the data are unclear |
 
-If automatic lookups are built, they must:
+Automatic lookups must:
 
 - stay off until the reviewer turns them on, with a plain statement of what is sent and to whom
 - send only the registered domain, never a full URL or the part of an email before the @

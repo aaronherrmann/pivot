@@ -1,13 +1,24 @@
 // Opens the side panel, scans pages the person has turned Pivot on for, and keeps the two in step.
 import { createContext } from "./lib/data.js";
+import { createAgeChecker } from "./lib/ages.js";
 import { createScanner } from "./lib/scan.js";
 import { scannedPatterns } from "./lib/sites.js";
 
 const MENU_ID = "pivot-explain";
 const SCRIPT_ID = "pivot-markers";
 
-let scanner;
-const getScanner = () => (scanner ??= createContext().then(createScanner));
+let tools;
+const getTools = () =>
+  (tools ??= createContext().then((context) => ({ scanner: createScanner(context), checkAges: createAgeChecker(context) })));
+
+/** Answers a message later, or with null if something goes wrong. */
+function replyWith(reply, work) {
+  work.then(reply, (error) => {
+    console.error("Pivot:", error);
+    reply(null);
+  });
+  return true; // Keeps the channel open for the reply.
+}
 
 // Chrome only allows sidePanel.open() directly inside a click, so call this before any await.
 function openPanel(windowId, request) {
@@ -75,12 +86,18 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     chrome.action.setBadgeBackgroundColor({ color: "#8a4b00" });
     chrome.action.setBadgeText({ tabId: sender.tab.id, text: message.count ? String(message.count) : "" });
   } else if (message.type === "scan") {
-    getScanner()
-      .then(async (s) => reply({ texts: await s.texts(message.texts), links: await s.links(message.links) }))
-      .catch((error) => {
-        console.error("Pivot: scan failed", error);
-        reply(null);
-      });
-    return true; // Keeps the channel open for the reply.
+    return replyWith(
+      reply,
+      getTools().then(async ({ scanner }) => ({
+        texts: await scanner.texts(message.texts),
+        links: await scanner.links(message.links),
+      })),
+    );
+  } else if (message.type === "ages") {
+    // Check the setting here too, so no page can cause a lookup while it's off.
+    const work = chrome.storage.local
+      .get("checkAges")
+      .then(async ({ checkAges }) => (checkAges ? (await getTools()).checkAges(message.domains) : null));
+    return replyWith(reply, work);
   }
 });
