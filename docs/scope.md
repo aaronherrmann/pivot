@@ -81,7 +81,7 @@ Orange means "worth a look". It never means "bad", and a ring never means "safe"
 | Judging text, images or video | Other tools do this. ROOST keeps [a list of open source ones](https://github.com/roostorg/awesome-safety-tools) |
 | A server, accounts or usage tracking | Teams handle sensitive user data, and none of this is needed |
 
-File hashes, crypto wallets and vulnerability numbers are also left out. They matter more to security analysts than to this audience.
+File hashes, crypto wallets and vulnerability numbers are also left out for now. They matter more to security analysts than to this audience. They're a possible extension later, so recognizing a new kind of item should be as easy to add as a new check. Today it isn't: the kinds are fixed in `src/lib/detect.js`.
 
 ## How it differs
 
@@ -108,6 +108,7 @@ Answer these before building:
 | 2026-12-31 | Pivot marks the page itself, instead of waiting for someone to select text |
 | 2026-12-31 | A domain means any URL: in a link, in plain text or in an email address |
 | 2026-12-31 | Be especially suspicious of domains under 30 days old, and of low-trust endings and registrars |
+| 2026-12-31 | The longer-term direction is guided workflows, not just explanations of single items |
 | 2026-12-31 | VirusTotal is allowed only as an option, with the user's own suitably licensed key |
 
 ## Next, in suggested order
@@ -120,8 +121,12 @@ These are proposals, based on where [the test cases](test-cases.md) fall short t
 4. **Cover more mobile carriers,** so the shared address warning appears wherever it should.
 5. **Try it on real review tools,** and see how many markers turn orange on an ordinary page.
 
+## Where this is heading
+
+Pivot starts by explaining single items. The longer-term direction is guiding the whole review: runbooks that say "do all of these things", as a set of steps Pivot helps with, and possibly with AI. See [Runbooks](runbooks.md).
+
 ## Still open
 
 - **Finding new domains while marking a page.** The working choice is an automatic lookup that is off until the reviewer turns it on. It isn't a settled decision yet. [Data sources](data-sources.md#new-domains) compares the choices.
-- **MCP.** Checks call their sources directly today. The proposal is to offer the same checks through MCP later, so AI assistants can use them.
+- **MCP.** Checks call their sources directly today. The proposal is to offer the same checks through MCP later, so AI assistants can use them. [Runbooks](runbooks.md) are the likeliest reason to.
 - **When to test with reviewers.** This waits until the product is further along. [Test cases](test-cases.md) has the script.
