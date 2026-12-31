@@ -1,6 +1,6 @@
 # Runbooks
 
-**Status: not built yet.** The signup runbook comes first. Its steps come from the project owner's own Trust & Safety practice. The format is still a proposal.
+**Status: not built yet.** The signup runbook comes first. Its steps come from the project owner. The format is still a proposal.
 
 Pivot explains one item at a time. A runbook would go further: a short, ordered list of steps for a common situation, that Pivot helps the reviewer work through. It answers "what do I do with all this?"
 
