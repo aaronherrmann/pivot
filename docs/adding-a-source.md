@@ -6,12 +6,13 @@ A source is one file in `src/sources/` that does a lookup and explains the answe
 export default {
   id: "my-source",
   name: "Shown at the top of the card",
+  local: true, // Only if looking an item up sends nothing about it. See "Page markers".
   sends: "What leaves the browser, and who receives it",
 
   // Which selections this source can say something about.
   applies: (indicator) => indicator.type === "ip" && !indicator.reserved,
 
-  async lookup(indicator, { net, domains }) {
+  async lookup(indicator, { net, domains, networks, throwawayEmail }) {
     return {
       level: "notable", // or "context", "clear", "unknown"
       headline: "One sentence with the finding",
@@ -27,7 +28,7 @@ export default {
 Then:
 
 1. Add it to the list in `src/sources/index.js`.
-2. Add its web address to `host_permissions` in `manifest.json`.
+2. If it uses the network, add its web address to `host_permissions` in `manifest.json`.
 3. Add tests to `test/sources.test.js` for a match, no match, and a broken response.
 4. Add a row to the table in the README.
 
@@ -41,6 +42,16 @@ Then:
 | `context` | It's useful background |
 | `clear` | You checked a list and found no match |
 | `unknown` | You couldn't check |
+
+## Page markers
+
+Pivot scans whole pages, so markers come only from sources with `local: true`. Such a source answers from data that ships with Pivot, or from a list downloaded in full. It must never put anything from the page in a request.
+
+A `notable` result from a local source turns the marker orange. Add `quiet: true` to the result when it calls for care, not suspicion. Mobile carriers do this, because otherwise every phone user would look suspect.
+
+Data that ships with Pivot is in `src/data/`, and `src/lib/data.js` loads it. The scripts in `scripts/` refresh it.
+
+## Returning nothing
 
 Return `null` if there's nothing worth saying. If the lookup fails, throw an error, and the panel will say that the check didn't happen. Never return `clear` for a lookup that didn't finish.
 

@@ -16,10 +16,19 @@
       </div>
     </form>
 
+    <section id="site">
+      <div>
+        <strong id="site-title"></strong>
+        <p id="site-note"></p>
+      </div>
+      <div id="site-actions"></div>
+    </section>
+
     <main>
       <section id="intro">
-        <p>Select a domain, IP address or email on any page, right-click it, and choose <strong>Explain with Pivot</strong>.</p>
-        <p>You'll see what each signal shows, what it doesn't prove, and what to check next.</p>
+        <p>Turn markers on for a site, and Pivot points out the emails, IP addresses and domains worth investigating. Click a marker, then <strong>Pivot…</strong>, to dig in here.</p>
+        <p>On any other page, select an item, right-click it, and choose <strong>Explain with Pivot</strong>.</p>
+        <button id="example" type="button" class="quiet">See an example review queue</button>
       </section>
 
       <nav id="choices" aria-label="Items found in your selection" hidden></nav>
@@ -28,6 +37,11 @@
         <h1 id="subject"></h1>
         <p id="status" role="status"></p>
         <div id="cards"></div>
+        <section id="further">
+          <h2>Pivot further</h2>
+          <p>Each opens in a new tab, and that site will see the item shown.</p>
+          <ul id="searches"></ul>
+        </section>
         <section id="gaps">
           <h2>What Pivot didn't check</h2>
           <ul id="gap-list"></ul>

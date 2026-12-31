@@ -6,6 +6,7 @@ import { EMAIL_PROVIDERS, PUBLISHING_SERVICES, SHORTENERS } from "../data/servic
 export default {
   id: "site-service",
   name: "What kind of service this is",
+  local: true,
   sends: "Nothing. This list comes with Pivot",
 
   applies: (i) => i.type === "domain" || i.type === "email",

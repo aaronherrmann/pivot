@@ -1,4 +1,5 @@
-// Networks Pivot can describe with confidence, by network number (ASN).
+// Corrections to the network data that ships with Pivot, by network number (ASN).
+// Mobile carriers matter most, because that data only says "isp" and so many people share an address.
 // Each number's owner was checked against Team Cymru's records in December 2026.
 // "relay" means a company whose addresses can carry privacy services or front for websites.
 const list = (kind, entries) => entries.map(([asn, name]) => [asn, { kind, name }]);

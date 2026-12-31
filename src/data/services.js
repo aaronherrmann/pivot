@@ -31,6 +31,20 @@ export const EMAIL_PROVIDERS = new Map([
   ["naver.com", "Naver"],
 ]);
 
+const gmail = { domain: "gmail.com", ignoresDots: true };
+/**
+ * Providers that deliver name+anything@ to name@. Gmail also ignores dots in the name.
+ * So these can be one inbox behind several different-looking addresses.
+ */
+export const SAME_INBOX = new Map([
+  ["gmail.com", gmail],
+  ["googlemail.com", gmail],
+  ...["outlook.com", "hotmail.com", "live.com", "icloud.com", "proton.me", "protonmail.com"].map((domain) => [
+    domain,
+    { domain },
+  ]),
+]);
+
 /**
  * Places anyone can publish a page, form or file. The Public Suffix List already covers
  * services that give each person a subdomain, such as github.io, so list the others here.
@@ -67,4 +81,34 @@ export const PUBLISHING_SERVICES = [
 export const SHORTENERS = new Set([
   "bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "is.gd", "v.gd", "buff.ly",
   "rebrand.ly", "cutt.ly", "shorturl.at", "rb.gy", "t.ly", "lnkd.in",
+]);
+
+/**
+ * Names often borrowed by fake sites: the word to look for -> [name, its real domains].
+ * lookalike.js matches whole words, so "apple-login.com" counts and "pineapple.com" doesn't.
+ */
+export const BRANDS = new Map([
+  ["paypal", ["PayPal", ["paypal.com", "paypalobjects.com", "paypal.me"]]],
+  ["microsoft", ["Microsoft", ["microsoft.com", "microsoftonline.com"]]],
+  ["office365", ["Microsoft 365", ["office365.com", "office.com"]]],
+  ["google", ["Google", ["google.com", "withgoogle.com"]]],
+  ["gmail", ["Gmail", ["gmail.com"]]],
+  ["apple", ["Apple", ["apple.com"]]],
+  ["icloud", ["iCloud", ["icloud.com"]]],
+  ["amazon", ["Amazon", ["amazon.com"]]],
+  ["netflix", ["Netflix", ["netflix.com"]]],
+  ["facebook", ["Facebook", ["facebook.com"]]],
+  ["instagram", ["Instagram", ["instagram.com"]]],
+  ["whatsapp", ["WhatsApp", ["whatsapp.com"]]],
+  ["coinbase", ["Coinbase", ["coinbase.com"]]],
+  ["binance", ["Binance", ["binance.com"]]],
+  ["metamask", ["MetaMask", ["metamask.io"]]],
+  ["docusign", ["Docusign", ["docusign.com", "docusign.net"]]],
+  ["dhl", ["DHL", ["dhl.com"]]],
+  ["fedex", ["FedEx", ["fedex.com"]]],
+  ["usps", ["USPS", ["usps.com"]]],
+  ["wellsfargo", ["Wells Fargo", ["wellsfargo.com"]]],
+  ["steamcommunity", ["Steam", ["steamcommunity.com"]]],
+  ["roblox", ["Roblox", ["roblox.com"]]],
+  ["discord", ["Discord", ["discord.com", "discord.gg"]]],
 ]);

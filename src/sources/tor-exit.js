@@ -4,6 +4,7 @@ const LIST = "https://check.torproject.org/torbulkexitlist";
 export default {
   id: "tor-exit",
   name: "Tor",
+  local: true,
   sends: "Nothing. The list is downloaded once an hour and checked on your computer",
 
   applies: (i) => i.type === "ip" && !i.reserved,

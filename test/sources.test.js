@@ -2,21 +2,18 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { detect } from "../src/lib/detect.js";
 import { sources } from "../src/sources/index.js";
-import { domains, fakeNet } from "./helpers.js";
+import { domains, fakeNet, networks, throwawayEmail } from "./helpers.js";
 
 const TOR = "https://check.torproject.org/torbulkexitlist";
-const DISPOSABLE =
-  "https://raw.githubusercontent.com/disposable-email-domains/disposable-email-domains/main/disposable_email_blocklist.conf";
 const now = Date.parse("2026-12-31T00:00:00Z");
 const filler = (n, make) => Array.from({ length: n }, (_, i) => make(i)).join("\n");
-const dns = (...data) => ({ body: { Status: 0, Answer: data.map((d) => ({ type: 16, data: `"${d}"` })) } });
 
 async function run(id, text, routes = {}) {
   const source = sources.find((s) => s.id === id);
   const [indicator] = detect(text, domains);
   if (!source.applies(indicator)) return { result: "skipped" };
   const { net, calls } = fakeNet(routes);
-  return { result: await source.lookup(indicator, { net, domains, now }), calls };
+  return { result: await source.lookup(indicator, { net, domains, networks, throwawayEmail, now }), calls };
 }
 
 const rdap = (domain, events) => ({
@@ -73,34 +70,38 @@ test("Tor: listed, not listed, and never clean when the list is broken", async (
 });
 
 test("throwaway email: matches subdomains, and explains a clean result", async () => {
-  const routes = { [DISPOSABLE]: { body: `${filler(1200, (i) => `x${i}.com`)}\nmailinator.com` } };
-  assert.equal((await run("disposable-email", "a@eu.mailinator.com", routes)).result.level, "notable");
-  const clean = (await run("disposable-email", "a@outlook.com", routes)).result;
+  assert.equal((await run("disposable-email", "a@eu.mailinator.com")).result.level, "notable");
+  const clean = (await run("disposable-email", "a@outlook.com")).result;
   assert.equal(clean.level, "clear");
   assert.match(clean.doesntProve, /nothing about the person/);
 });
 
-test("network operator: carrier, hosting, guess, and most specific route", async () => {
-  const origin = "https://dns.google/resolve?name=4.3.2.1.origin.asn.cymru.com&type=TXT";
-  const as = (n) => `https://dns.google/resolve?name=AS${n}.asn.cymru.com&type=TXT`;
-  const lookup = async (asn, record, ...routes) =>
-    (await run("network-operator", "1.2.3.4", { [origin]: dns(...routes), [as(asn)]: dns(record) })).result;
-
-  const carrier = await lookup(30986, "30986 | GH | afrinic | 2004 | Scancom Limited, GH", "1 | 1.0.0.0/8 | US | x | y", "30986 | 1.2.3.0/24 | GH | x | y");
-  assert.match(carrier.headline, /mobile carrier/);
-  const hosting = await lookup(14061, "14061 | US | arin | 2012 | DIGITALOCEAN-ASN - DigitalOcean, LLC, US", "14061 | 1.2.3.0/24 | US | x | y");
-  assert.match(hosting.headline, /hosting company: DigitalOcean/);
-  const guess = await lookup(5, "5 | US | arin | 2012 | EX-AS - Example Broadband Inc., US", "5 | 1.2.3.0/24 | US | x | y");
-  assert.equal(guess.headline, "Run by Example Broadband Inc.");
-  assert.match(guess.shows, /guess/);
+test("network operator: names each kind of network without sending anything", async () => {
+  const cases = {
+    "172.58.0.1": /T-Mobile USA is a mobile carrier/,
+    "197.251.128.1": /Run by Ghana Telecommunications/,
+    "54.239.28.85": /Not a home connection: Amazon/,
+    "2606:4700::1111": /Cloudflare/,
+    "18.9.22.69": /Run by|Amazon/,
+    "192.168.0.1": /internal address/,
+  };
+  for (const [ip, expected] of Object.entries(cases)) {
+    const { result, calls } = await run("network-operator", ip);
+    assert.match(result.headline, expected);
+    assert.deepEqual(calls, []);
+  }
 });
 
-test("network operator: sends only the network half of IPv6, and nothing for internal addresses", async () => {
-  const url = "https://dns.google/resolve?name=0.0.0.0.0.0.0.0.0.6.8.4.1.0.0.2.origin6.asn.cymru.com&type=TXT";
-  const { calls, result } = await run("network-operator", "2001:4860::8888", { [url]: { body: { Status: 3 } } });
-  assert.deepEqual(calls, [url]);
-  assert.equal(result.level, "unknown");
-  assert.deepEqual((await run("network-operator", "192.168.0.1")).calls, []);
+test("lookalike: borrowed names count, the company's own and honest uses don't", async () => {
+  const headline = async (text) => (await run("lookalike", text)).result?.headline;
+  assert.match(await headline("paypal-login.com"), /PayPal's name/);
+  assert.match(await headline("help@paypa1.com"), /PayPal's name/);
+  assert.match(await headline("paypal.com.example.net"), /PayPal's name/);
+  assert.match(await headline("microsoft-billing.weebly.com"), /Microsoft's name/);
+  assert.match(await headline("xn--pple-43d.com"), /outside basic English/);
+  for (const fine of ["www.paypal.com", "amazon.co.uk", "pineapple.com", "discord.example.com", "docs.google.com", "notpaypalish.com"]) {
+    assert.equal(await headline(fine), undefined, fine);
+  }
 });
 
 test("site service: form builders, shared hosting, shorteners, ordinary sites", async () => {

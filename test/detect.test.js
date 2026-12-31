@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { detect } from "../src/lib/detect.js";
+import { detect, locate } from "../src/lib/detect.js";
 import { domains } from "./helpers.js";
 
 const values = (text) => detect(text, domains).map((i) => `${i.type}:${i.value}`);
@@ -60,4 +60,17 @@ test("separates the registered domain from shared hosting", () => {
   assert.equal(domains.registrable("someone.github.io"), "github.io");
   assert.equal(domains.sharedSuffix("someone.github.io"), "github.io");
   assert.equal(domains.sharedSuffix("example.com"), null);
+});
+
+test("positions point at the original text, even when it was defanged", () => {
+  const text = "see hxxps://bad[.]example[.]com/x, then 1[.]1[.]1[.]1 and me[at]example(dot)com.";
+  assert.deepEqual(
+    locate(text, domains).map(({ start, end }) => text.slice(start, end)),
+    ["hxxps://bad[.]example[.]com/x", "1[.]1[.]1[.]1", "me[at]example(dot)com"],
+  );
+});
+
+test("page scanning skips file names and missing spaces, but keeps real links", () => {
+  const strict = (text) => locate(text, domains, { strict: true }).map((f) => f.indicator.value);
+  assert.deepEqual(strict("Edit README.md and main.rs. It ended.Then example.com, www.rust.rs"), ["example.com", "www.rust.rs"]);
 });

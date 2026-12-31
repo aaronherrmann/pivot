@@ -13,14 +13,35 @@ const IPV6_RE = /(?<![\w:.])[0-9a-f]{0,4}(?::[0-9a-f]{0,4}){2,7}(?:(?:\.\d{1,3})
 const IPV4_RE = /(?<![\w.])\d{1,3}(?:\.\d{1,3}){3}(?![\w]|\.\d)/g;
 const HOST_RE = /(?<![\p{L}\p{N}@._-])((?:[\p{L}\p{N}](?:[\p{L}\p{N}-]*[\p{L}\p{N}])?\.)+[\p{L}\p{N}-]{2,})(?::\d+)?(\/[^\s<>"'`]*)?/gu;
 
-/** People often share links in a "defanged" form such as hxxp://bad[.]com so nobody clicks them. */
-export function refang(text) {
-  return text
-    .replace(/\bhxxp(s?)\b/gi, "http$1")
-    .replace(/\[:\/\/\]/g, "://")
-    .replace(/\[:\]/g, ":")
-    .replace(/[[({]\s*(?:\.|dot)\s*[\])}]/gi, ".")
-    .replace(/[[({]\s*(?:@|at)\s*[\])}]/gi, "@");
+const DEFANGED_RE =
+  /\bhxxp(?=s?\b)|\[:\/\/\]|\[:\]|[[({]\s*(?:\.|dot)\s*[\])}]|[[({]\s*(?:@|at)\s*[\])}]/gi;
+
+/**
+ * People often share links in a "defanged" form such as hxxp://bad[.]com so nobody clicks them.
+ * Returns the repaired text, and a function from a position in it to a position in the original.
+ */
+export function refang(original) {
+  const shifts = []; // [position in the repaired text, how far the original is ahead from there on]
+  let shift = 0;
+  const text = original.replace(DEFANGED_RE, (match, offset) => {
+    const plain = /^hxxp$/i.test(match) ? "http" : match === "[://]" ? "://" : match === "[:]" ? ":" : /@|at/i.test(match) ? "@" : ".";
+    const end = offset - shift + plain.length;
+    shift += match.length - plain.length;
+    shifts.push([end, shift]);
+    return plain;
+  });
+  const toOriginal = (position) => position + (shifts.findLast(([from]) => from <= position)?.[1] ?? 0);
+  return { text, toOriginal };
+}
+
+// Real domain endings that are far more often file names when they appear in ordinary text.
+const FILE_ENDINGS = new Set(["md", "rs", "sh", "py", "pl", "ps", "so", "zip", "mov", "cc", "js", "ai"]);
+
+/** In running text, "README.md" and "end.Next" are probably not domains. */
+function looksAccidental(match) {
+  if (match.includes("/") || /^www\./i.test(match)) return false;
+  const ending = match.split(":")[0].split(".").at(-1);
+  return FILE_ENDINGS.has(ending.toLowerCase()) || (/^\p{Lu}\p{Ll}/u.test(ending));
 }
 
 function parseUrl(url) {
@@ -60,17 +81,26 @@ function toIp(raw) {
   return { type: "ip", value: raw, version: 4, reserved: ipv4Reserved(raw) };
 }
 
-/** @returns {object[]} unique indicators, in the order they appear */
-export function detect(input, domains) {
-  let text = refang(input);
+/**
+ * Every indicator in the text with its position, in order. Repeats are included.
+ * Pass { strict: true } for text nobody selected, to skip likely file names and typos.
+ * @returns {{start: number, end: number, indicator: object}[]}
+ */
+export function locate(input, domains, { strict = false } = {}) {
+  const { text: repaired, toOriginal } = refang(input);
+  let text = repaired;
   const found = [];
 
-  const add = (index, indicator) => indicator && found.push({ index, indicator });
   // Blank out each match so that, say, the domain in an email isn't reported a second time.
   const consume = (re, handler) => {
     text = text.replace(re, (...args) => {
       const groups = typeof args.at(-1) === "object" ? args.slice(0, -1) : args;
-      add(groups.at(-2), handler(...groups.slice(0, -2)));
+      const index = groups.at(-2);
+      const match = args[0].replace(/[.,;:!?)\]}]+$/, "");
+      const indicator = handler(match, ...groups.slice(1, -2));
+      if (indicator) {
+        found.push({ start: toOriginal(index), end: toOriginal(index + match.length - 1) + 1, indicator });
+      }
       return " ".repeat(args[0].length);
     });
   };
@@ -82,7 +112,7 @@ export function detect(input, domains) {
   };
 
   consume(URL_RE, (match) => {
-    const url = parseUrl(match.replace(/[.,;:!?)\]}]+$/, ""));
+    const url = parseUrl(match);
     if (!url) return null;
     const host = url.hostname;
     if (host.startsWith("[")) return toIp(host.slice(1, -1));
@@ -97,15 +127,18 @@ export function detect(input, domains) {
   });
   consume(IPV6_RE, toIp);
   consume(IPV4_RE, toIp);
-  consume(HOST_RE, (match, host, path) => toDomain(host, path || "/"));
+  consume(HOST_RE, (match, host, path) =>
+    strict && looksAccidental(match) ? null : toDomain(host, path || "/"),
+  );
+  return found.sort((a, b) => a.start - b.start);
+}
 
-  const seen = new Set();
-  return found
-    .sort((a, b) => a.index - b.index)
-    .map((f) => f.indicator)
-    .filter((i) => {
-      const key = `${i.type}:${i.value}`;
-      return !seen.has(key) && seen.add(key);
-    })
-    .slice(0, MAX);
+/** The unique indicators in text someone selected or typed. */
+export function detect(input, domains) {
+  const unique = new Map();
+  for (const { indicator } of locate(input, domains)) {
+    const key = `${indicator.type}:${indicator.value}`;
+    if (!unique.has(key)) unique.set(key, indicator);
+  }
+  return [...unique.values()].slice(0, MAX);
 }

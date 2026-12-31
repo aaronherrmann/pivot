@@ -1,6 +1,7 @@
 import { detect } from "./lib/detect.js";
-import { createDomainTools } from "./lib/domains.js";
-import { createNet } from "./lib/net.js";
+import { createContext } from "./lib/data.js";
+import { EVERY_SITE, patternFor, scannedPatterns } from "./lib/sites.js";
+import { SEARCHES } from "./data/searches.js";
 import { sources } from "./sources/index.js";
 
 const LEVELS = {
@@ -30,9 +31,7 @@ const GAPS = {
 };
 
 const $ = (id) => document.getElementById(id);
-const suffixes = await (await fetch(chrome.runtime.getURL("src/data/public-suffixes.json"))).json();
-const domains = createDomainTools(suffixes);
-const net = createNet({ fetch: (...args) => fetch(...args), store: chrome.storage.local });
+const context = await createContext();
 
 function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
@@ -64,6 +63,7 @@ function card(source, result) {
     }
     node.append(list);
   }
+  if (result.items) node.append(el("div", { className: "items" }, ...result.items.map(itemButton)));
   node.append(
     el(
       "div",
@@ -74,6 +74,38 @@ function card(source, result) {
   );
   return node;
 }
+
+function itemButton(value) {
+  const button = el("button", { type: "button", className: "quiet", textContent: value });
+  button.addEventListener("click", () => show(value));
+  return button;
+}
+
+// What connects the item to others on the page it came from.
+const others = (n) => `${n} other address${n === 1 ? "" : "es"} on that page`;
+const RELATED = {
+  inbox: (n) => ({
+    level: "notable",
+    headline: `Same inbox as ${others(n)}`,
+    shows: "These addresses look different but deliver to one mailbox, because the provider ignores dots or anything after a plus sign.",
+    doesntProve: "People use this to sort their mail, or to keep a personal and a work account. Having two accounts may be allowed.",
+    checkNext: "Compare what the accounts did. Look for them voting, reviewing or posting together, or one replacing another you banned.",
+  }),
+  domain: (n) => ({
+    level: "context",
+    headline: `Same email domain as ${others(n)}`,
+    shows: "Whoever controls this domain can create as many addresses on it as they like.",
+    doesntProve: "Coworkers, classmates and customers of the same provider share a domain too.",
+    checkNext: "Find out what the domain is. A real company or school explains the match. A blank or brand-new site doesn't.",
+  }),
+  network: (n) => ({
+    level: "context",
+    headline: `Same small network as ${others(n)}`,
+    shows: "These addresses sit next to each other, so they probably belong to the same provider and area.",
+    doesntProve: "It doesn't mean the same person used them. Neighbors, and customers of one mobile carrier, look like this.",
+    checkNext: "See who runs the address below. Then compare timing and behavior before you treat the accounts as connected.",
+  }),
+};
 
 function failure(source, error) {
   console.warn(`Pivot: ${source.id} failed`, error);
@@ -88,14 +120,17 @@ function failure(source, error) {
 
 let currentRun = 0;
 
-async function explain(indicator) {
+async function explain(indicator, related = []) {
   const run = ++currentRun;
   const active = sources.filter((s) => s.applies(indicator));
-  const results = [];
+  const results = related.map(({ kind, values }) => ({
+    source: { name: "On that page" },
+    result: { ...RELATED[kind](values.length), items: values.slice(0, 12) },
+    index: -1,
+  }));
   let done = 0;
 
   $("subject").textContent = indicator.value;
-  $("cards").replaceChildren();
   $("gap-list").replaceChildren(...GAPS[indicator.type].map((text) => el("li", { textContent: text })));
   $("sent").replaceChildren(
     ...active.flatMap((s) => [
@@ -103,7 +138,25 @@ async function explain(indicator) {
       el("dd", { textContent: indicator.reserved ? "Nothing. Internal addresses are never looked up" : s.sends }),
     ]),
   );
+  $("searches").replaceChildren(
+    ...SEARCHES[indicator.type].map((make) => {
+      const { name, finds, url, item } = make(indicator);
+      return el(
+        "li",
+        {},
+        el("a", { href: url, target: "_blank", rel: "noreferrer" }, name, el("span", { textContent: finds }), el("span", { textContent: `Sees: ${item}` })),
+      );
+    }),
+  );
+  $("further").hidden = Boolean(indicator.reserved);
   $("report").hidden = false;
+  scrollTo(0, 0);
+
+  const showCards = () => {
+    results.sort((a, b) => LEVELS[a.result.level].order - LEVELS[b.result.level].order || a.index - b.index);
+    $("cards").replaceChildren(...results.map((r) => card(r.source, r.result)));
+  };
+  showCards();
 
   const showStatus = () => {
     $("status").textContent =
@@ -115,19 +168,18 @@ async function explain(indicator) {
 
   await Promise.all(
     active.map(async (source, index) => {
-      const result = await source.lookup(indicator, { net, domains }).catch((e) => failure(source, e));
+      const result = await source.lookup(indicator, context).catch((e) => failure(source, e));
       if (run !== currentRun) return; // The person has moved on to something else.
       done++;
       if (result) results.push({ source, result, index });
-      results.sort((a, b) => LEVELS[a.result.level].order - LEVELS[b.result.level].order || a.index - b.index);
-      $("cards").replaceChildren(...results.map((r) => card(r.source, r.result)));
+      showCards();
       showStatus();
     }),
   );
 }
 
-function show(text) {
-  const found = detect(text, domains);
+function show(text, related) {
+  const found = detect(text, context.domains);
   $("input").value = found.length === 1 ? found[0].value : text.trim().slice(0, 200);
   $("intro").hidden = true;
   $("choices").hidden = found.length < 2;
@@ -150,7 +202,7 @@ function show(text) {
   });
   const select = (indicator, button) => {
     for (const b of buttons) b.setAttribute("aria-pressed", String(b === button));
-    explain(indicator);
+    explain(indicator, indicator === found[0] ? related : []);
   };
   $("choices").replaceChildren(...buttons);
   select(found[0], buttons[0]);
@@ -161,13 +213,73 @@ $("form").addEventListener("submit", (event) => {
   show($("input").value);
 });
 
-// The request can arrive before or after this page loads, so handle both.
+$("example").addEventListener("click", () => chrome.tabs.create({ url: chrome.runtime.getURL("src/example.html") }));
+
+// ---- Turning markers on and off. Chrome shows its own permission prompt.
+
 const { id: windowId } = await chrome.windows.getCurrent();
+let siteUrl = null;
+
+function action(text, className, run) {
+  const button = el("button", { type: "button", className, textContent: text });
+  button.addEventListener("click", run);
+  return button;
+}
+
+async function turnOff(patterns) {
+  await chrome.permissions.remove({ origins: patterns });
+  for (const tab of await chrome.tabs.query({})) {
+    chrome.tabs.sendMessage(tab.id, { type: "stop", patterns }).catch(() => {}); // No markers there.
+  }
+}
+
+async function showSite() {
+  const patterns = await scannedPatterns();
+  const here = patternFor(siteUrl);
+  const name = here && new URL(siteUrl).hostname;
+  const ask = (origin) => () => chrome.permissions.request({ origins: [origin] });
+  const set = (title, note, ...actions) => {
+    $("site-title").textContent = title;
+    $("site-note").textContent = note;
+    $("site-actions").replaceChildren(...actions);
+  };
+  const privacy = "Pages are read on your computer. Nothing on them is sent anywhere.";
+
+  if (patterns.includes(EVERY_SITE)) {
+    set("Markers are on for every site", privacy, action("Turn off", "quiet", () => turnOff(patterns)));
+  } else if (here && patterns.includes(here)) {
+    set(`Markers are on for ${name}`, privacy, action("Turn off here", "quiet", () => turnOff([here])));
+  } else {
+    set(
+      here ? `Markers are off for ${name}` : "Markers",
+      here ? privacy : "Open the site you review on, then click the Pivot icon in the toolbar to turn markers on there.",
+      ...(here ? [action("Turn on here", "", ask(here))] : []),
+      action("Turn on for every site", "quiet", ask(EVERY_SITE)),
+    );
+  }
+}
+
+// ---- Messages from the background worker. They can arrive before or after this page loads.
+
 let lastRequest;
-function handle(request) {
+function handleRequest(request) {
   if (!request || request.windowId !== windowId || request.id === lastRequest) return;
   lastRequest = request.id;
-  show(request.text);
+  show(request.text, request.related);
 }
-chrome.storage.session.onChanged.addListener((changes) => handle(changes.request?.newValue));
-handle((await chrome.storage.session.get("request")).request);
+function handleSite(site) {
+  if (!site || site.windowId !== windowId) return;
+  siteUrl = site.url;
+  showSite();
+}
+chrome.storage.session.onChanged.addListener((changes) => {
+  handleRequest(changes.request?.newValue);
+  handleSite(changes.site?.newValue);
+});
+chrome.permissions.onAdded.addListener(showSite);
+chrome.permissions.onRemoved.addListener(showSite);
+
+showSite();
+const saved = await chrome.storage.session.get(["request", "site"]);
+handleSite(saved.site);
+handleRequest(saved.request);
