@@ -67,6 +67,8 @@ Too many orange markers would teach reviewers to ignore them. `leaveAlone` in `t
 
 One to watch: addresses of hosting companies turn orange, and people using a VPN often have one. If reviewers see too many, that check should become quiet.
 
+As domain signals are added, these need tests too: an established site on a risky ending, and an honest business with a week-old domain. The second may turn orange, but its explanation has to say that new is normal for a new business.
+
 ## Testing with reviewers
 
 Tests can check that the words are there, but only people can show that they help. This waits until the product is further along.

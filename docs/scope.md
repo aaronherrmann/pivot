@@ -4,7 +4,7 @@ What Pivot is for, what it leaves out, and how to decide when something new come
 
 ## Who it's for
 
-Trust & Safety and anti-abuse reviewers on any platform with user-generated content or accounts. They decide whether to ban, block, remove or leave alone. They see domains, IP addresses and emails all day, but aren't trained to read them the way a security analyst is.
+Trust & Safety and anti-abuse reviewers on any platform with user-generated content or accounts. They decide whether to ban, block, remove or leave alone. They see links, domains, IP addresses and emails all day, but aren't trained to read them the way a security analyst is.
 
 Security analysts are welcome to use it, but Pivot doesn't trade plain language for them.
 
@@ -16,6 +16,35 @@ Mistakes go both ways, and both are costly:
 - **Missing real abuse.** A clean result on a well-known domain or email provider reads as "safe".
 
 [Test cases](test-cases.md) has a public, sourced example of each.
+
+## What counts as a domain
+
+Any web address, in any form. Pivot takes the domain out of it and judges that.
+
+| Where it appears | Example | Today |
+|---|---|---|
+| A full URL in the text | `https://shop.example.com/pay?id=1` | Handled |
+| A bare domain, with or without a path or port | `shop.example.com/pay` | Handled |
+| A defanged address | `hxxps://shop[.]example[.]com` | Handled |
+| The part of an email after the @ | `billing@shop.example.com` | Handled, on the email's own marker |
+| A link hidden behind other words | "Pay your invoice" | Handled. It gets a marker only when something stands out |
+| An email link (`mailto:`) hidden behind other words | "Contact us" | **Not yet** |
+| An address wrapped inside another | `https://example.com/redirect?url=https%3A%2F%2Fexample.net` | **Not yet.** Pivot sees only the outer domain |
+
+Subdomains and paths matter for showing who controls a page. Age, ending and registrar belong to the registered domain, `example.com` here.
+
+## What raises suspicion about a domain
+
+| Signal | Rule | Can a marker use it? |
+|---|---|---|
+| New | Registered less than 30 days ago | Not without a lookup or a very large list. See [Data sources](data-sources.md#new-domains) |
+| Risky ending | On Pivot's short list of endings with high published abuse rates | Yes, with nothing sent |
+| Risky registrar | On Pivot's short list of registrars with high published abuse rates | No. The registrar comes with the domain age lookup |
+| Borrowed name | Uses a well-known company's name, but isn't theirs | Yes, already does |
+
+Two of these together are a stronger reason to look than one, and the explanation should say so. None of them is proof. Every honest new business starts with a new domain, and most domains with a risky ending aren't reported for anything.
+
+**Today:** a domain counts as new for 90 days, not 30, and endings and registrars aren't checked.
 
 ## How it works
 
@@ -77,18 +106,22 @@ Answer these before building:
 | 2026-12-31 | Built for Trust & Safety reviewers, not as another security product |
 | 2026-12-31 | The base version uses slow-moving data and needs no API access |
 | 2026-12-31 | Pivot marks the page itself, instead of waiting for someone to select text |
+| 2026-12-31 | A domain means any URL: in a link, in plain text or in an email address |
+| 2026-12-31 | Be especially suspicious of domains under 30 days old, and of low-trust endings and registrars |
 | 2026-12-31 | VirusTotal is allowed only as an option, with the user's own suitably licensed key |
 
 ## Next, in suggested order
 
 These are proposals, based on where [the test cases](test-cases.md) fall short today.
 
-1. **Notice patterns across a page,** such as many similar new accounts. No single item gives these away.
-2. **Suggest checking domain age** when an email uses its own domain, since a lapsed domain can hand an account to a stranger.
-3. **Cover more mobile carriers,** so the shared address warning appears wherever it should.
-4. **Try it on real review tools,** and see how many markers turn orange on an ordinary page.
+1. **Add the domain signals above:** the 30-day rule, risky endings, registrars, and the two missing URL forms.
+2. **Notice patterns across a page,** such as many similar new accounts. No single item gives these away.
+3. **Suggest checking domain age** when an email uses its own domain, since a lapsed domain can hand an account to a stranger.
+4. **Cover more mobile carriers,** so the shared address warning appears wherever it should.
+5. **Try it on real review tools,** and see how many markers turn orange on an ordinary page.
 
 ## Still open
 
+- **Finding new domains while marking a page.** This either sends domains out automatically or needs a large daily list. [Data sources](data-sources.md#new-domains) compares the choices.
 - **MCP.** Checks call their sources directly today. The proposal is to offer the same checks through MCP later, so AI assistants can use them.
 - **When to test with reviewers.** This waits until the product is further along. [Test cases](test-cases.md) has the script.

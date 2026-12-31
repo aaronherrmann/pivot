@@ -31,6 +31,32 @@ Known gaps:
 - rdap.org asks organizations that depend on it to support it, and suggests that frequent users contact registries directly.
 - **Check before a store release:** the Tor Project's and registries' terms for this use.
 
+## Proposed: risky endings and registrars
+
+Both would be short lists kept by hand in `src/data/`, each entry backed by a published figure. Rates matter more than totals: .com has the most phishing domains only because it's the biggest.
+
+| Kind | Starting list | Evidence |
+|---|---|---|
+| Endings | .xin, .bond, .help, .win, .cfd | The five highest rates of phishing domains for their size, May 2024 to April 2025. [Interisle, 2025](https://domainnamewire.com/wp-content/Interisle_Phishing-Landscape-2025.pdf) |
+| Endings | .top, .mobi | 35% and 63% of domains registered in 2025 were later blocklisted, against 4.9% for .com. [Interisle figures, reported in June 2026](https://domainnamewire.com/2026/06/01/what-percentage-of-new-domain-registrations-are-for-malicious-purposes/) |
+| Registrars | NiceNic, MainReg, Aceville | 88%, 86% and 83% of domains registered in 2025 were later blocklisted. Same report |
+
+- Review both lists with each release. Rankings move quickly: [Spamhaus counted](https://content.spamhaus.org/cafc21f6-5e93-4881-99f5-544a65d017c5.pdf) 279% more bad .cfd domains in the six months to March 2026, and 53% fewer .top ones.
+- .xyz is left out for now. It's among the most common endings for new domains, but these sources don't give it a rate.
+- [HaGeZi's list of abused endings](https://github.com/hagezi/dns-blocklists) covers over 400. That's too broad for orange markers, since it includes .africa and .asia. Its GPL-3.0 license also differs from Pivot's.
+
+## New domains
+
+Pivot learns a domain's age and registrar from its registry today, one at a time, when a reviewer opens it. To turn a marker orange, it would have to know without being asked.
+
+| Choice | What leaves the browser | Good | Bad |
+|---|---|---|---|
+| **Look up when opened** (today) | The domain opened | Private and exact | A new domain looks ordinary until someone clicks |
+| **Look up automatically,** if the reviewer turns it on | Domains on the page, to their registries | Exact age and registrar, with no list to maintain | Breaks "marking sends nothing". Needs caching and rate limits. Some country domains have no public lookup |
+| **Download a daily list** | Nothing from the page | Private | No registrar, and a download of about 17 to 25 MB a day that someone has to build and host. The rights to the data are unclear |
+
+The list estimate comes from [HaGeZi's lists](https://github.com/hagezi/nrd), which held 14.2 million domains from the last 28 days when checked. They're GPL-3.0, but the data comes from Stamus Networks, whose page doesn't give redistribution terms. The size assumes a compressed form that wrongly matches up to 1 in 100 domains, or 1 in 1,000 at the larger size.
+
 ## Only with the user's own key
 
 | Source | Why it can't be a default |
