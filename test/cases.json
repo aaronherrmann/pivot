@@ -1,0 +1,136 @@
+{
+  "about": "Test cases for Pivot. docs/test-cases.md has the story and source behind each. 'marker' is what the page shows before anyone clicks: orange means worth investigating, ring means nothing stood out. 'given' is what outside sources would answer, so tests never use the network. Names are reserved examples or public services, and no real person's data appears here.",
+  "cases": [
+    {
+      "id": "news-link",
+      "title": "The news link flagged as a security risk",
+      "mistake": "punishing the innocent",
+      "select": "https://news.example.org/2024/climate-story",
+      "marker": "ring",
+      "given": {
+        "registered": {
+          "example.org": "2015-03-01"
+        }
+      },
+      "expect": [
+        {
+          "check": "domain-age",
+          "level": "context",
+          "says": "isn't new",
+          "warns": "doesn't make it safe",
+          "next": "that one page"
+        }
+      ]
+    },
+    {
+      "id": "shared-address",
+      "title": "Forty accounts on one IP address",
+      "mistake": "punishing the innocent",
+      "select": "154.160.1.1",
+      "marker": "ring",
+      "expect": [
+        {
+          "check": "network-operator",
+          "level": "notable",
+          "says": "thousands of customers",
+          "warns": "aren't necessarily connected",
+          "next": "Avoid a lasting block"
+        }
+      ]
+    },
+    {
+      "id": "bulk-signups",
+      "title": "A wave of signups with ordinary email addresses",
+      "mistake": "missing real abuse",
+      "select": "new.user.0193@outlook.com",
+      "marker": "ring",
+      "expect": [
+        {
+          "check": "site-service",
+          "level": "context",
+          "says": "Anyone can open an account",
+          "warns": "in bulk",
+          "next": "lock out many real people"
+        },
+        {
+          "check": "disposable-email",
+          "level": "clear",
+          "says": "isn't one of",
+          "warns": "nothing about the person",
+          "next": "signup times"
+        }
+      ]
+    },
+    {
+      "id": "lapsed-domain",
+      "title": "A trusted user resets their password",
+      "mistake": "missing real abuse",
+      "select": "maintainer@example.net",
+      "marker": "ring",
+      "given": {
+        "registered": {
+          "example.net": "2026-12-28"
+        }
+      },
+      "expect": [
+        {
+          "check": "domain-age",
+          "level": "notable",
+          "says": "new registration",
+          "warns": "lapsed and was bought again",
+          "next": "older than the domain"
+        }
+      ]
+    },
+    {
+      "id": "trusted-form",
+      "title": "A report about a form on a trusted site",
+      "mistake": "missing real abuse",
+      "select": "https://form.jotform.com/000000000000",
+      "marker": "orange",
+      "given": {
+        "registered": {
+          "jotform.com": "2005-11-09"
+        }
+      },
+      "expect": [
+        {
+          "check": "site-service",
+          "level": "notable",
+          "says": "not to whoever made this page",
+          "warns": "doesn't make it safe",
+          "next": "Don't block the whole service"
+        },
+        {
+          "check": "domain-age",
+          "level": "context",
+          "says": "not of the page",
+          "warns": "doesn't make it safe",
+          "next": "that one page"
+        }
+      ]
+    }
+  ],
+  "leaveAlone": [
+    {
+      "select": "jane.doe@example.com",
+      "why": "An ordinary address on its own domain"
+    },
+    {
+      "select": "jane.doe@gmail.com",
+      "why": "Most people have an address like this"
+    },
+    {
+      "select": "172.58.0.1",
+      "why": "A mobile carrier address, shared by many ordinary people"
+    },
+    {
+      "select": "amazon.co.uk",
+      "why": "A company's own site in another country"
+    },
+    {
+      "select": "pineapple.com",
+      "why": "Contains a famous name by accident"
+    }
+  ]
+}

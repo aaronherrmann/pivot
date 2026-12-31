@@ -30,7 +30,8 @@ Then:
 1. Add it to the list in `src/sources/index.js`.
 2. If it uses the network, add its web address to `host_permissions` in `manifest.json`.
 3. Add tests to `test/sources.test.js` for a match, no match, and a broken response.
-4. Add a row to the table in the README.
+4. Run `npm test`. If the source changes how Pivot handles a [test case](test-cases.md), update that case.
+5. Add a row to the tables in the README and [Data sources](data-sources.md).
 
 `src/lib/detect.js` describes what an indicator contains.
 
