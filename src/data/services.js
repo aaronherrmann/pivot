@@ -78,6 +78,19 @@ export const PUBLISHING_SERVICES = [
   { domain: "telegra.ph", name: "Telegraph" },
 ];
 
+/**
+ * Endings with unusually high rates of abuse for their size. docs/data-sources.md has the evidence
+ * for each. Keep this short, and review it with every release, because rankings move quickly.
+ */
+export const RISKY_ENDINGS = new Set(["xin", "bond", "help", "win", "cfd", "top", "mobi"]);
+
+/** Registrars with unusually high rates of abuse: a word from the name, in lower case -> name. */
+export const RISKY_REGISTRARS = new Map([
+  ["nicenic", "NiceNIC"],
+  ["mainreg", "MainReg"],
+  ["aceville", "Aceville"],
+]);
+
 export const SHORTENERS = new Set([
   "bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "is.gd", "v.gd", "buff.ly",
   "rebrand.ly", "cutt.ly", "shorturl.at", "rb.gy", "t.ly", "lnkd.in",

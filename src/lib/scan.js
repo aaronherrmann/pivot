@@ -1,6 +1,7 @@
 // Looks through the text of a page and says which items deserve a second look.
 // Uses only sources marked `local`, so nothing on the page is ever sent anywhere.
 import { locate } from "./detect.js";
+import { warningSigns } from "./combine.js";
 import { ipv4ToNumber, ipv6Groups } from "./ip.js";
 import { EMAIL_PROVIDERS, SAME_INBOX } from "../data/services.js";
 import { sources } from "../sources/index.js";
@@ -45,6 +46,7 @@ async function glance(indicator, context) {
     text: indicator.type === "domain" ? indicator.value + indicator.path : indicator.value,
     reasons: shown.filter(stands).map((r) => r.headline),
     background: shown.filter((r) => !stands(r)).map((r) => r.headline),
+    combined: warningSigns(results).length > 1,
     connections: connections(indicator),
   };
 }
@@ -61,6 +63,21 @@ export function createScanner(context) {
     return remembered.get(key);
   };
 
+  /** One item for each place on the page. If a link wraps another address, show whichever stands out. */
+  async function lookThrough({ indicator, inner }) {
+    const outer = await look(indicator);
+    const wrapped = await Promise.all(inner.filter((i) => !i.reserved).map(look));
+    if (!wrapped.length) return outer;
+    const main = wrapped.find((item) => item.reasons.length) ?? outer;
+    const note = main === outer ? `Passes people on to ${wrapped.at(-1).value}` : `Wrapped inside a link to ${outer.value}`;
+    const rest = [outer, ...wrapped].filter((item) => item !== main);
+    return {
+      ...main,
+      text: [main, ...rest].map((item) => item.text).join(" "),
+      background: [note, ...main.background],
+    };
+  }
+
   return {
     /** @returns one list of { start, end, item } for each text */
     texts: (texts) =>
@@ -69,7 +86,7 @@ export function createScanner(context) {
           Promise.all(
             locate(text, context.domains, { strict: true })
               .filter(({ indicator }) => !indicator.reserved)
-              .map(async ({ start, end, indicator }) => ({ start, end, item: await look(indicator) })),
+              .map(async (found) => ({ start: found.start, end: found.end, item: await lookThrough(found) })),
           ),
         ),
       ),
@@ -77,10 +94,11 @@ export function createScanner(context) {
     links: (links) =>
       Promise.all(
         links.map(async (link) => {
-          const [first] = locate(link, context.domains);
-          if (!first || first.indicator.reserved) return null;
-          const item = await look(first.indicator);
-          return item.reasons.length ? item : null;
+          // An email link can name several people.
+          const text = link.startsWith("mailto:") ? link.replaceAll("%40", "@").replaceAll("%2C", ",") : link;
+          const places = locate(text, context.domains).filter(({ indicator }) => !indicator.reserved);
+          const items = await Promise.all(places.map(lookThrough));
+          return items.find((item) => item.reasons.length) ?? null;
         }),
       ),
   };

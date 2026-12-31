@@ -74,3 +74,12 @@ test("page scanning skips file names and missing spaces, but keeps real links", 
   const strict = (text) => locate(text, domains, { strict: true }).map((f) => f.indicator.value);
   assert.deepEqual(strict("Edit README.md and main.rs. It ended.Then example.com, www.rust.rs"), ["example.com", "www.rust.rs"]);
 });
+
+test("finds addresses wrapped inside other links", () => {
+  assert.deepEqual(values("https://example.com/r?url=https%3A%2F%2Fwww.example.net%2Fa&x=1"), ["domain:example.com", "domain:www.example.net"]);
+  assert.deepEqual(values("example.com/r?url=https%3A%2F%2Fexample.net"), ["domain:example.com", "domain:example.net"]);
+  const twice = `https://example.com/?u=${encodeURIComponent(`https://example.org/?u=${encodeURIComponent("https://example.net/")}`)}`;
+  assert.deepEqual(values(twice), ["domain:example.com", "domain:example.org", "domain:example.net"]);
+  assert.deepEqual(values("https://login.example.com/?next=https%3A%2F%2Fwww.example.com%2Fhome"), ["domain:login.example.com"]);
+  assert.deepEqual(values("https://example.com/100%/x"), ["domain:example.com"]);
+});

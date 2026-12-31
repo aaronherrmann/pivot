@@ -107,7 +107,7 @@
       return text.length < 50_000 && MIGHT_MATCH.test(text);
     });
     const links = take(pendingLinks, BATCH).filter(
-      (link) => link.isConnected && /^https?:$/.test(link.protocol) && link.hostname !== location.hostname,
+      (link) => link.isConnected && /^(https?|mailto):$/.test(link.protocol) && link.hostname !== location.hostname,
     );
     if (nodes.length || links.length) {
       const texts = nodes.map((node) => node.data);
@@ -270,7 +270,7 @@
       make("small", reasons.length ? "Worth investigating" : `Nothing stands out in this ${TITLES[item.type]} itself`),
       make("strong", item.value),
       ...(list.childElementCount ? [list] : []),
-      make("small", reasons.length ? "A reason to look, not proof of abuse." : "That's not a clean bill of health."),
+      make("small", item.combined ? "Together, a stronger reason to look. Still not proof." : reasons.length ? "A reason to look, not proof of abuse." : "That's not a clean bill of health."),
       pivot,
     );
     card.hidden = false;

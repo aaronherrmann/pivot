@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { detect } from "../src/lib/detect.js";
+import { combine } from "../src/lib/combine.js";
 import { sources } from "../src/sources/index.js";
 import { domains, fakeNet, networks, throwawayEmail } from "./helpers.js";
 
@@ -16,10 +17,13 @@ async function run(id, text, routes = {}) {
   return { result: await source.lookup(indicator, { net, domains, networks, throwawayEmail, now }), calls };
 }
 
-const rdap = (domain, events) => ({
+const rdap = (domain, events, registrar) => ({
   [`https://rdap.org/domain/${domain}`]: {
     finalUrl: `https://registry.example/domain/${domain}`,
-    body: { events: Object.entries(events).map(([eventAction, eventDate]) => ({ eventAction, eventDate })) },
+    body: {
+      events: Object.entries(events).map(([eventAction, eventDate]) => ({ eventAction, eventDate })),
+      entities: registrar ? [{ roles: ["registrar"], vcardArray: ["vcard", [["fn", {}, "text", registrar]]] }] : [],
+    },
   },
 });
 
@@ -112,4 +116,50 @@ test("site service: form builders, shared hosting, shorteners, ordinary sites", 
   assert.match(await headline("bit.ly/abc"), /shortener/);
   assert.match(await headline("a@outlook.com"), /ordinary Outlook/);
   assert.equal(await headline("example.com"), undefined);
+});
+
+test("domain age: new means under 30 days", async () => {
+  const at = async (registration) => (await run("domain-age", "shop.com", rdap("shop.com", { registration }))).result;
+  assert.equal((await at("2026-12-02T00:00:00Z")).level, "notable");
+  const recent = await at("2026-12-01T00:00:00Z");
+  assert.equal(recent.level, "context");
+  assert.match(recent.shows, /still fairly recent/);
+});
+
+test("registrar: speaks up only for the short list, and names every registrar as a fact", async () => {
+  const at = (id, registrar) => run(id, "shop.com", rdap("shop.com", { registration: "2020-01-01T00:00:00Z" }, registrar));
+  assert.match((await at("registrar", "NICENIC INTERNATIONAL GROUP CO., LIMITED")).result.headline, /NiceNIC/);
+  assert.equal((await at("registrar", "Tucows Domains Inc.")).result, null);
+  assert.equal((await at("registrar")).result, null);
+  const { facts } = (await at("domain-age", "Tucows Domains Inc.")).result;
+  assert.ok(facts.some((f) => f.value === "Tucows Domains Inc."));
+});
+
+/** Everything the panel would show for one item. */
+async function panel(text, routes) {
+  const [indicator] = detect(text, domains);
+  const { net, calls } = fakeNet(routes);
+  const active = sources.filter((s) => s.applies(indicator));
+  const results = await Promise.all(active.map((s) => s.lookup(indicator, { net, domains, networks, throwawayEmail, now })));
+  return { results: results.filter(Boolean), calls };
+}
+
+test("warning signs combine, and the registry is asked only once", async () => {
+  const { results, calls } = await panel("paypal-help.top", rdap("paypal-help.top", { registration: "2026-12-28T00:00:00Z" }, "NiceNIC"));
+  const together = combine(results);
+  assert.match(together.headline, /4 warning signs/);
+  assert.match(together.doesntProve, /isn't proof/);
+  assert.equal(calls.length, 1);
+});
+
+test("an established site on a risky ending isn't piled on", async () => {
+  const { results } = await panel("shop.top", rdap("shop.top", { registration: "2016-01-01T00:00:00Z" }, "Tucows Domains Inc."));
+  assert.equal(combine(results), null);
+  assert.match(results.find((r) => r.signal).checkNext, /running for years/);
+});
+
+test("an honest business with a week-old domain is told that new is normal", async () => {
+  const { results } = await panel("corner-bakery.com", rdap("corner-bakery.com", { registration: "2026-12-24T00:00:00Z" }));
+  assert.equal(combine(results), null);
+  assert.match(results.find((r) => r.signal).doesntProve, /honest new business/);
 });

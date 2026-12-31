@@ -1,4 +1,5 @@
 import { detect } from "./lib/detect.js";
+import { combine } from "./lib/combine.js";
 import { createContext } from "./lib/data.js";
 import { EVERY_SITE, patternFor, scannedPatterns } from "./lib/sites.js";
 import { SEARCHES } from "./data/searches.js";
@@ -154,7 +155,8 @@ async function explain(indicator, related = []) {
 
   const showCards = () => {
     results.sort((a, b) => LEVELS[a.result.level].order - LEVELS[b.result.level].order || a.index - b.index);
-    $("cards").replaceChildren(...results.map((r) => card(r.source, r.result)));
+    const together = combine(results.map((r) => r.result));
+    $("cards").replaceChildren(...(together ? [card({ name: "Taken together" }, together)] : []), ...results.map((r) => card(r.source, r.result)));
   };
   showCards();
 

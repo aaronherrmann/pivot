@@ -81,10 +81,31 @@ function toIp(raw) {
   return { type: "ip", value: raw, version: 4, reserved: ipv4Reserved(raw) };
 }
 
+function decode(text) {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
+}
+
+/** Addresses wrapped inside another one, as in https://example.com/redirect?url=https%3A%2F%2Fexample.net */
+function wrappedUrls(url) {
+  const found = [];
+  let rest = url.replace(/^https?:\/\//i, "");
+  // Each layer of wrapping encodes the address inside it again.
+  for (let layer = 0; layer < 3; layer++) {
+    found.push(...rest.split(/(?=https?:\/\/)/i).filter((part) => /^https?:\/\//i.test(part)));
+    rest = decode(rest);
+  }
+  return [...new Set(found.map((part) => part.replace(/[&"'<>\s].*$/s, "")))];
+}
+
 /**
  * Every indicator in the text with its position, in order. Repeats are included.
+ * `inner` lists other addresses wrapped inside a link, which is where it really leads.
  * Pass { strict: true } for text nobody selected, to skip likely file names and typos.
- * @returns {{start: number, end: number, indicator: object}[]}
+ * @returns {{start: number, end: number, indicator: object, inner: object[]}[]}
  */
 export function locate(input, domains, { strict = false } = {}) {
   const { text: repaired, toOriginal } = refang(input);
@@ -99,7 +120,8 @@ export function locate(input, domains, { strict = false } = {}) {
       const match = args[0].replace(/[.,;:!?)\]}]+$/, "");
       const indicator = handler(match, ...groups.slice(1, -2));
       if (indicator) {
-        found.push({ start: toOriginal(index), end: toOriginal(index + match.length - 1) + 1, indicator });
+        const inner = indicator.type === "email" ? [] : wrappedUrls(match).map(fromUrl).filter((i) => i && !sameSite(i, indicator));
+        found.push({ start: toOriginal(index), end: toOriginal(index + match.length - 1) + 1, indicator, inner });
       }
       return " ".repeat(args[0].length);
     });
@@ -111,14 +133,17 @@ export function locate(input, domains, { strict = false } = {}) {
     return registrable ? { type: "domain", value: host, registrable, path } : null;
   };
 
-  consume(URL_RE, (match) => {
-    const url = parseUrl(match);
+  const sameSite = (a, b) => (a.registrable ?? a.value) === (b.registrable ?? b.value);
+  const fromUrl = (address) => {
+    const url = parseUrl(address);
     if (!url) return null;
     const host = url.hostname;
     if (host.startsWith("[")) return toIp(host.slice(1, -1));
     if (/^\d+(\.\d+){3}$/.test(host)) return toIp(host);
     return toDomain(host, url.pathname);
-  });
+  };
+
+  consume(URL_RE, fromUrl);
   consume(EMAIL_RE, (match, rawDomain) => {
     const domain = toDomain(rawDomain, "/");
     if (!domain) return null;
@@ -136,9 +161,11 @@ export function locate(input, domains, { strict = false } = {}) {
 /** The unique indicators in text someone selected or typed. */
 export function detect(input, domains) {
   const unique = new Map();
-  for (const { indicator } of locate(input, domains)) {
-    const key = `${indicator.type}:${indicator.value}`;
-    if (!unique.has(key)) unique.set(key, indicator);
+  for (const { indicator, inner } of locate(input, domains)) {
+    for (const each of [indicator, ...inner]) {
+      const key = `${each.type}:${each.value}`;
+      if (!unique.has(key)) unique.set(key, each);
+    }
   }
   return [...unique.values()].slice(0, MAX);
 }

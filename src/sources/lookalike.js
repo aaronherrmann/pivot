@@ -44,6 +44,7 @@ export default {
       const { name, official, disguised, word } = borrowed;
       return {
         level: "notable",
+        signal: true,
         headline: `Uses ${name}'s name, but isn't ${official}`,
         shows: disguised
           ? `"${word}" swaps digits for letters to look like ${name}. Fake sign-in pages often do this.`

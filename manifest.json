@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Pivot",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Marks emails, IP addresses and domains worth a closer look, and explains them in plain language for Trust & Safety reviewers.",
   "minimum_chrome_version": "119",
   "permissions": ["activeTab", "contextMenus", "scripting", "sidePanel", "storage"],

@@ -1,9 +1,10 @@
 // When a domain was registered, from the public registry (RDAP, the replacement for WHOIS).
 import { isUnder } from "../lib/domains.js";
+import { registryRecord } from "../lib/registry.js";
 import { EMAIL_PROVIDERS, PUBLISHING_SERVICES } from "../data/services.js";
 
 const DAY = 86_400_000;
-const NEW_DAYS = 90;
+const NEW_DAYS = 30;
 
 const formatDate = (date) =>
   date.toLocaleDateString("en", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
@@ -26,12 +27,9 @@ export default {
 
   async lookup(indicator, { net, domains, now = Date.now() }) {
     const domain = indicator.registrable;
-    const response = await net.request(`https://rdap.org/domain/${encodeURIComponent(domain)}`);
-    // rdap.org redirects to the registry. A 404 from rdap.org itself means it knows no registry
-    // for this ending; a 404 from anywhere else means the registry has no such domain.
-    const fromRegistry = response.url && new URL(response.url).hostname !== "rdap.org";
+    const { found, knownRegistry, record, registrar } = await registryRecord(domain, net);
 
-    if (response.status === 404 && !fromRegistry) {
+    if (!found && !knownRegistry) {
       return {
         level: "unknown",
         headline: "This registry doesn't publish domain ages",
@@ -40,7 +38,7 @@ export default {
         checkNext: "Look the domain up on the registry's own website if its age matters to your decision.",
       };
     }
-    if (response.status === 404) {
+    if (!found) {
       return {
         level: "notable",
         headline: `${domain} doesn't appear to be registered`,
@@ -51,9 +49,6 @@ export default {
           "Check the spelling. If an account relies on this domain for email, anyone who registers it could receive that account's password resets.",
       };
     }
-    if (!response.ok) throw new Error(`The registry answered ${response.status}`);
-
-    const record = await response.json();
     const eventDate = (action) => {
       const time = Date.parse(record.events?.find((e) => e.eventAction === action)?.eventDate);
       return Number.isNaN(time) ? null : new Date(time);
@@ -77,9 +72,12 @@ export default {
     const expires = eventDate("expiration");
     if (expires) facts.push({ label: "Paid until", value: formatDate(expires) });
 
+    if (registrar) facts.push({ label: "Registered through", value: registrar });
+
     if (days < NEW_DAYS) {
       return {
         level: "notable",
+        signal: true,
         headline: `${domain} was registered ${describeAge(days)}`,
         shows: "This is a new registration. Throwaway sites for scams and spam are often this new.",
         doesntProve:
@@ -101,7 +99,9 @@ export default {
       headline: `${domain} was registered ${describeAge(days)}`,
       shows: shared
         ? "This is the age of the service that hosts it, not of the page you selected."
-        : "The domain isn't new, so it wasn't set up just for this week's activity.",
+        : days < 365
+          ? "The domain is past its first month, so Pivot doesn't count it as new. It's still fairly recent."
+          : "The domain isn't new, so it wasn't set up just for this week's activity.",
       doesntProve:
         "Age doesn't make it safe. Old domains get hacked, sold, and used to host other people's content.",
       checkNext:

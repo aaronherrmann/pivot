@@ -40,3 +40,21 @@ test("a mobile carrier is explained but never raises a warning marker", async ()
   assert.deepEqual(item.reasons, []);
   assert.match(item.background[0], /mobile carrier/);
 });
+
+test("a wrapped link shows the address that stands out, and both reach the panel", async () => {
+  const { scanner } = setup();
+  const wrapped = "https://example.com/r?url=https%3A%2F%2Fpaypal-login.top%2F";
+  const [[{ item }]] = await scanner.texts([wrapped]);
+  assert.equal(item.value, "paypal-login.top");
+  assert.equal(item.combined, true);
+  assert.match(item.background[0], /Wrapped inside a link to example\.com/);
+  assert.match(item.text, /^paypal-login\.top\/ example\.com/);
+  const [[quiet]] = await scanner.texts(["https://example.com/r?url=https%3A%2F%2Fexample.net"]);
+  assert.deepEqual([quiet.item.value, quiet.item.reasons.length], ["example.com", 0]);
+});
+
+test("email links are checked too", async () => {
+  const { scanner } = setup();
+  const links = await scanner.links(["mailto:a@example.com,b%40mailinator.com?subject=hi", "mailto:a@example.com"]);
+  assert.deepEqual(links.map((l) => l?.value), ["b@mailinator.com", undefined]);
+});
