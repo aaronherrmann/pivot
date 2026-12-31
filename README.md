@@ -2,7 +2,7 @@
 
 A Chrome extension that helps Trust & Safety reviewers understand the emails, IP addresses and domains in front of them, before they act.
 
-Pivot marks each one on the page. An orange marker means **worth investigating**, and a small ring means nothing stood out. Click a marker to see why, then choose **Pivot…** to dig deeper. A side panel explains, in plain language:
+Pivot marks each one on the page. An orange marker means **worth investigating**, and a small ring means nothing stood out. Click a marker to see why, then choose **Pivot** to dig deeper. A side panel explains, in plain language:
 
 - **What this shows**
 - **What it doesn't prove**

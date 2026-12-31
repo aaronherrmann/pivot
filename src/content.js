@@ -43,9 +43,14 @@
     .card li { margin: 4px 0; padding-left: 16px; position: relative; overflow-wrap: anywhere; }
     .card li::before { content: ""; position: absolute; left: 2px; top: 6px; width: 7px; height: 7px; border-radius: 50%; background: #8b9994; }
     .card li.notable::before { background: #b35f00; }
-    .card button { width: 100%; margin-top: 10px; padding: 7px; border: 0; border-radius: 6px; background: #1d5c4d; color: #fff; font-weight: 600; }
+    .card button { width: 100%; margin-top: 10px; padding: 7px; border: 0; border-radius: 6px; background: #1d5c4d; color: #fff; font-weight: 600;
+      display: flex; align-items: center; justify-content: center; gap: 6px; }
+    .card svg { width: 16px; height: 16px; }
   </style><div class="card" role="dialog" aria-label="Pivot" hidden></div>`;
   const card = layer.querySelector(".card");
+  const logo = document.createElement("template");
+  logo.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 6.5 12 19 19" fill="none" stroke="#fff" stroke-width="2.5"/>
+    <circle cx="6.5" cy="12" r="4.5" fill="#f0b35e"/><circle cx="19" cy="5" r="3" fill="#fff"/><circle cx="19" cy="19" r="3" fill="#fff"/></svg>`;
 
   /** Text node or link element -> its marks: { item, box(), button } */
   const marksOf = new Map();
@@ -255,7 +260,8 @@
     const make = (tag, text, className = "") => Object.assign(document.createElement(tag), { textContent: text, className });
     const list = make("ul", "");
     list.append(...reasons.map((r) => make("li", r, "notable")), ...quiet.map((r) => make("li", r)));
-    const pivot = make("button", "Pivot…");
+    const pivot = make("button", "Pivot");
+    pivot.prepend(logo.content.cloneNode(true));
     pivot.addEventListener("click", () => {
       send({ type: "pivot", text: item.text, related });
       closeCard();

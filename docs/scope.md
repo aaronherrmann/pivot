@@ -21,7 +21,7 @@ Mistakes go both ways, and both are costly:
 
 1. **Mark.** Pivot reads the text and links on the page, and puts a small marker beside each domain, IP address and email. Orange means worth investigating. A ring means nothing stood out.
 2. **Explain.** Clicking a marker says why, in a line or two.
-3. **Pivot.** The **Pivot…** button opens the full explanation, and links to deeper searches.
+3. **Pivot.** The **Pivot** button opens the full explanation, and links to deeper searches.
 
 Orange means "worth a look". It never means "bad", and a ring never means "safe".
 
