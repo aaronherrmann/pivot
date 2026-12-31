@@ -52,8 +52,16 @@ Pivot learns a domain's age and registrar from its registry today, one at a time
 | Choice | What leaves the browser | Good | Bad |
 |---|---|---|---|
 | **Look up when opened** (today) | The domain opened | Private and exact | A new domain looks ordinary until someone clicks |
-| **Look up automatically,** if the reviewer turns it on | Domains on the page, to their registries | Exact age and registrar, with no list to maintain | Breaks "marking sends nothing". Needs caching and rate limits. Some country domains have no public lookup |
+| **Look up automatically,** if the reviewer turns it on (working choice, not built yet) | Domains on the page, to their registries | Exact age and registrar, with no list to maintain | Breaks "marking sends nothing". Needs caching and rate limits. Some country domains have no public lookup |
 | **Download a daily list** | Nothing from the page | Private | No registrar, and a download of about 17 to 25 MB a day that someone has to build and host. The rights to the data are unclear |
+
+If automatic lookups are built, they must:
+
+- stay off until the reviewer turns them on, with a plain statement of what is sent and to whom
+- send only the registered domain, never a full URL or the part of an email before the @
+- skip well-known services, look each domain up once, and remember the answer
+- stay within rdap.org's limit, or ask registries directly
+- show a domain that couldn't be checked as unchecked, not as fine
 
 The list estimate comes from [HaGeZi's lists](https://github.com/hagezi/nrd), which held 14.2 million domains from the last 28 days when checked. They're GPL-3.0, but the data comes from Stamus Networks, whose page doesn't give redistribution terms. The size assumes a compressed form that wrongly matches up to 1 in 100 domains, or 1 in 1,000 at the larger size.
 

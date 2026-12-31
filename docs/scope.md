@@ -37,9 +37,9 @@ Subdomains and paths matter for showing who controls a page. Age, ending and reg
 
 | Signal | Rule | Can a marker use it? |
 |---|---|---|
-| New | Registered less than 30 days ago | Not without a lookup or a very large list. See [Data sources](data-sources.md#new-domains) |
+| New | Registered less than 30 days ago | Only if the reviewer turns on automatic lookups, once those are built. See [Data sources](data-sources.md#new-domains) |
 | Risky ending | On Pivot's short list of endings with high published abuse rates | Yes, with nothing sent |
-| Risky registrar | On Pivot's short list of registrars with high published abuse rates | No. The registrar comes with the domain age lookup |
+| Risky registrar | On Pivot's short list of registrars with high published abuse rates | The same. The registrar comes with the domain age lookup |
 | Borrowed name | Uses a well-known company's name, but isn't theirs | Yes, already does |
 
 Two of these together are a stronger reason to look than one, and the explanation should say so. None of them is proof. Every honest new business starts with a new domain, and most domains with a risky ending aren't reported for anything.
@@ -58,7 +58,7 @@ Orange means "worth a look". It never means "bad", and a ring never means "safe"
 
 1. **Explain, don't judge.** No scores, verdicts or red "malicious" labels. Every finding says what it shows, what it doesn't prove and what to check next.
 2. **Never let quiet mean safe.** Say what wasn't checked. A failed check is reported as failed, never as clean.
-3. **Marking a page sends nothing out.** Markers use only data that ships with Pivot, or lists it downloads whole. Looking up one item needs a click.
+3. **Marking a page sends nothing out.** Markers use only data that ships with Pivot, or lists it downloads whole. Looking up one item needs a click. The one planned exception is automatic domain lookups, which stay off until the reviewer turns them on.
 4. **Prefer facts that change slowly.** "This network is a mobile carrier" stays true for years. Pivot's base version runs on facts like that, with no server, account or paid API.
 5. **Use orange sparingly.** If everything turns orange, nothing stands out. Every new reason for orange needs a test for what it should leave alone.
 6. **No single provider.** Each check is a separate file, and any of them can be removed.
@@ -81,7 +81,7 @@ Orange means "worth a look". It never means "bad", and a ring never means "safe"
 | Judging text, images or video | Other tools do this. ROOST keeps [a list of open source ones](https://github.com/roostorg/awesome-safety-tools) |
 | A server, accounts or usage tracking | Teams handle sensitive user data, and none of this is needed |
 
-File hashes, crypto wallets and vulnerability numbers are also left out. They matter more to security analysts than to this audience.
+File hashes, crypto wallets and vulnerability numbers are also left out for now. They matter more to security analysts than to this audience. They're a possible extension later, so recognizing a new kind of item should be as easy to add as a new check. Today it isn't: the kinds are fixed in `src/lib/detect.js`.
 
 ## How it differs
 
@@ -108,6 +108,7 @@ Answer these before building:
 | 2026-12-31 | Pivot marks the page itself, instead of waiting for someone to select text |
 | 2026-12-31 | A domain means any URL: in a link, in plain text or in an email address |
 | 2026-12-31 | Be especially suspicious of domains under 30 days old, and of low-trust endings and registrars |
+| 2026-12-31 | The longer-term direction is guided workflows, not just explanations of single items |
 | 2026-12-31 | VirusTotal is allowed only as an option, with the user's own suitably licensed key |
 
 ## Next, in suggested order
@@ -120,8 +121,12 @@ These are proposals, based on where [the test cases](test-cases.md) fall short t
 4. **Cover more mobile carriers,** so the shared address warning appears wherever it should.
 5. **Try it on real review tools,** and see how many markers turn orange on an ordinary page.
 
+## Where this is heading
+
+Pivot starts by explaining single items. The longer-term direction is guiding the whole review: runbooks that say "do all of these things", as a set of steps Pivot helps with, and possibly with AI. See [Runbooks](runbooks.md).
+
 ## Still open
 
-- **Finding new domains while marking a page.** This either sends domains out automatically or needs a large daily list. [Data sources](data-sources.md#new-domains) compares the choices.
-- **MCP.** Checks call their sources directly today. The proposal is to offer the same checks through MCP later, so AI assistants can use them.
+- **Finding new domains while marking a page.** The working choice is an automatic lookup that is off until the reviewer turns it on. It isn't a settled decision yet. [Data sources](data-sources.md#new-domains) compares the choices.
+- **MCP.** Checks call their sources directly today. The proposal is to offer the same checks through MCP later, so AI assistants can use them. [Runbooks](runbooks.md) are the likeliest reason to.
 - **When to test with reviewers.** This waits until the product is further along. [Test cases](test-cases.md) has the script.

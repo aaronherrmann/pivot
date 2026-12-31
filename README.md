@@ -55,6 +55,7 @@ VPNs, home-connection proxies, phishing or malware reports, page content, and wh
 - [Scope](docs/scope.md): who Pivot is for, what it leaves out, and the decisions so far
 - [Test cases](docs/test-cases.md): five cases from public incidents, and how Pivot does on each
 - [Data sources](docs/data-sources.md): what Pivot uses, what it can't, and why
+- [Runbooks](docs/runbooks.md): where Pivot is heading, from single items to guided steps
 - [Adding a source](docs/adding-a-source.md): each check is one small file
 
 ## Development
