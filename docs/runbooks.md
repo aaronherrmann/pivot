@@ -1,6 +1,6 @@
 # Runbooks
 
-**Status: not built yet.** The signup runbook comes first. Its steps come from the project owner. The format is still a proposal.
+**Status: the signup runbook is built,** in the side panel under **Work through a wave of signups**. It hasn't been tried on a real queue. Its steps come from the project owner. The format is still a proposal.
 
 Pivot explains one item at a time. A runbook would go further: a short, ordered list of steps for a common situation, that Pivot helps the reviewer work through. It answers "what do I do with all this?"
 
@@ -48,18 +48,22 @@ The service's age means nothing, so skip step 1 for it. Look for other recent si
 | Step | On the page in front of the reviewer | Beyond that page |
 |---|---|---|
 | 1. Domain age | Yes, with the lookups it already has | |
-| 2. Name patterns | Yes, by comparing the addresses shown. Not built yet | Needs the platform's own search |
+| 2. Name patterns | Yes, by comparing the addresses shown | Needs the platform's own search |
 | 3. Last 24 hours | Only what the page shows. Signup times and browser details count only if they're visible | Needs the platform's own search |
-| 4. Same publishing service | Yes, by grouping links to the same service. Not built yet | Needs the platform's own search |
+| 4. Same publishing service | Yes, by grouping links to the same service | Needs the platform's own search |
 
 **Pivot can't see a platform's signup records,** only the page. So for steps 2 to 4 it should help in two ways:
 
 1. **Compare everything on the page,** and say how many items it compared. "3 of the 50 accounts shown here" is honest. "3 recent signups" isn't.
-2. **Open the team's own search.** A team could save a link such as `https://admin.example.com/signups?ip={ip}&since=24h`, and Pivot would fill in the blank. It sends the item only to the team's own tool, and only on a click.
+2. **Open the team's own search.** A team can save a link such as `https://admin.example.com/signups?ip={ip}&since=24h`, and Pivot fills in the blank. It sends the item only to the team's own tool, and only on a click.
+
+### How the suggestion is made
+
+`src/lib/wave.js` treats each table row or list item as one account. It suggests a group only when at least two rows share two different signals: a new domain, a name pattern, an inbox or a small network. The reviewer's own answer about timing can be the second signal. Mobile carriers and publishing services never count, and unrelated groups stay separate. If the page isn't laid out in rows, Pivot can't tell which items belong together, so it falls back to single signals.
 
 ### Matching names without catching the innocent
 
-Proposed rule: start a group only when **three or more addresses are the same once dots, dashes and ending numbers are removed**. Then add names that differ from that group by one letter.
+The rule, in `src/lib/patterns.js`: start a group only when **three or more addresses are the same once dots, dashes and ending numbers are removed**. Then add names that differ from that group by one letter.
 
 One number on the end is never a signal by itself, because plenty of ordinary people have one. Neither is one pair of similar names.
 
@@ -84,8 +88,7 @@ Both would send page content to an AI provider, so they need the reviewer's own 
 
 ## Building it in order
 
-1. Notice name patterns and shared publishing services on a page, and show them on the markers.
-2. Put the signup runbook in the side panel as a checklist, with Pivot running the "Check" steps.
-3. Add the links to a team's own search.
-4. Let teams add their own as files, as they can with [checks](adding-a-source.md).
-5. Only then add AI.
+1. Done: name patterns and shared publishing services, the signup checklist, and links to a team's own search.
+2. Try it on a real queue, and correct the rules.
+3. Let teams add their own as files, as they can with [checks](adding-a-source.md).
+4. Only then add AI.

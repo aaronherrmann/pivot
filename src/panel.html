@@ -16,11 +16,9 @@
       </div>
     </form>
 
-    <section id="site">
-      <div>
-        <strong id="site-title"></strong>
-        <p id="site-note"></p>
-      </div>
+    <details id="site" open>
+      <summary id="site-title"></summary>
+      <p id="site-note"></p>
       <div id="site-actions"></div>
       <label class="option">
         <input id="check-ages" type="checkbox" />
@@ -29,9 +27,11 @@
           <small>Looks up the domains you can see on marked pages. Sends only the main part, such as example.com, to rdap.org and that domain's registry. Never the full link, or the name in an email.</small>
         </span>
       </label>
-    </section>
+    </details>
+    <div id="wave-bar"><button id="start-wave" type="button" class="quiet">Work through a wave of signups</button></div>
 
     <main>
+      <section id="wave" hidden></section>
       <section id="intro">
         <p>Turn markers on for a site, and Pivot points out the emails, IP addresses and domains worth investigating. Click a marker, then <strong>Pivot</strong>, to dig in here.</p>
         <p>On any other page, select an item, right-click it, and choose <strong>Explain with Pivot</strong>.</p>
@@ -41,13 +41,29 @@
       <nav id="choices" aria-label="Items found in your selection" hidden></nav>
 
       <section id="report" hidden>
-        <h1 id="subject"></h1>
+        <div id="heading">
+          <h1 id="subject"></h1>
+          <button id="copy" type="button" class="quiet">Copy</button>
+        </div>
         <p id="status" role="status"></p>
         <div id="cards"></div>
         <section id="further">
           <h2>Pivot further</h2>
           <p>Each opens in a new tab, and that site will see the item shown.</p>
           <ul id="searches"></ul>
+          <details>
+            <summary>Add your team's own search</summary>
+            <p>Save a link to a tool you already use, and put <code>{ip}</code>, <code>{email}</code> or <code>{domain}</code> where the item goes. Links stay on this computer, and nothing is sent until you open one.</p>
+            <form id="team-form">
+              <label for="team-name">Name</label>
+              <input id="team-name" type="text" placeholder="Recent signups" autocomplete="off" />
+              <label for="team-address">Web address</label>
+              <input id="team-address" type="text" placeholder="https://admin.example.com/signups?ip={ip}" autocomplete="off" spellcheck="false" />
+              <p id="team-problem" role="alert"></p>
+              <button type="submit">Save link</button>
+            </form>
+            <ul id="team-links"></ul>
+          </details>
         </section>
         <section id="gaps">
           <h2>What Pivot didn't check</h2>

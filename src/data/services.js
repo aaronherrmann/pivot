@@ -72,6 +72,7 @@ export const PUBLISHING_SERVICES = [
   { domain: "carrd.co", name: "Carrd" },
   { domain: "linktr.ee", name: "Linktree" },
   { domain: "canva.site", name: "Canva" },
+  { domain: "canva.com", path: "/design/", name: "Canva" },
   { domain: "dropbox.com", name: "Dropbox" },
   { domain: "github.com", name: "GitHub" },
   { domain: "pastebin.com", name: "Pastebin" },

@@ -5,10 +5,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { detect } from "../src/lib/detect.js";
 import { createScanner } from "../src/lib/scan.js";
+import { findSimilarNames } from "../src/lib/patterns.js";
 import { sources } from "../src/sources/index.js";
 import { domains, fakeNet, networks, throwawayEmail } from "./helpers.js";
 
-const { cases, leaveAlone } = JSON.parse(readFileSync(new URL("./cases.json", import.meta.url), "utf8"));
+const { cases, leaveAlone, pages } = JSON.parse(readFileSync(new URL("./cases.json", import.meta.url), "utf8"));
 const now = Date.parse("2026-12-31T00:00:00Z");
 const TOR = "https://check.torproject.org/torbulkexitlist";
 
@@ -65,3 +66,10 @@ for (const { id, title, select, marker, given, expect } of cases) {
 test("ordinary items never get an orange marker", async () => {
   for (const { select, why } of leaveAlone) assert.equal(await markerFor(select), "ring", `${select}: ${why}`);
 });
+
+for (const { id, title, emails, orange } of pages) {
+  test(`page ${id}: ${title}`, () => {
+    const flagged = findSimilarNames(emails).groups.flatMap((group) => group.members);
+    assert.equal(flagged.length, orange);
+  });
+}

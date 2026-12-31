@@ -37,6 +37,8 @@ There is no build step, linter or dependency. To try a change, load the folder a
 | `src/lib/scan.js` | Decides which markers are orange, and what connects items on a page |
 | `src/lib/ages.js`, `registry.js` | Domain age and registrar lookups, and the limits on them |
 | `src/lib/combine.js` | Says when several warning signs appear together |
+| `src/lib/patterns.js`, `wave.js`, `src/wave-view.js` | Similar names, the signup checklist's logic, and how it looks |
+| `src/lib/team-links.js` | Saved links to a team's own tools |
 | `src/lib/data.js` | Loads the bundled data |
 | `src/lib/net.js` | The only way a source may use the network |
 | `src/sources/` | One file for each check, listed in `index.js` |

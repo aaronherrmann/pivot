@@ -24,10 +24,10 @@ export function createAgeChecker(context, limit = LIMIT) {
       await registryRecord(domain, context.net, turn);
       const results = (await Promise.all([domainAge, registrar].map((s) => s.lookup(indicator, context)))).filter(Boolean);
       const headlines = (notable) => results.filter((r) => (r.level === "notable") === notable).map((r) => r.headline);
-      return { reasons: headlines(true), background: headlines(false), signs: warningSigns(results).length };
+      return { reasons: headlines(true), background: headlines(false), signs: warningSigns(results).length, isNew: results.some((r) => r.isNew) };
     } catch (error) {
       if (error.tooFast) pausedUntil = Date.now() + limit.backOffMs;
-      return { reasons: [], background: [`The age of ${domain} couldn't be checked`], signs: 0 };
+      return { reasons: [], background: [`The age of ${domain} couldn't be checked`], signs: 0, failed: true };
     }
   }
 

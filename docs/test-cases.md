@@ -10,13 +10,13 @@ They run automatically: `test/cases.json` holds each case as data, and `npm test
 |---|---|---|---|
 | 1. News link | Punishing the innocent | Ring, correctly quiet | Partly helps. It says the domain isn't new, and to act on one page only |
 | 2. Shared address | Punishing the innocent | Ring, correctly quiet | Helps. It names the mobile carrier and warns against a lasting block |
-| 3. Bulk signups | Missing real abuse | **Ring, so it's missed** | Partly helps. It warns that a normal address proves nothing |
+| 3. Bulk signups | Missing real abuse | Ring for one address. **Orange when three or more on the page have nearly the same name** | Partly helps. It warns that a normal address proves nothing, and the signup checklist compares accounts |
 | 4. Lapsed domain | Missing real abuse | **Ring, so it's missed** | Helps, but only if the reviewer opens it |
 | 5. Trusted form | Missing real abuse | Orange | Helps. It says the site's reputation isn't the page's |
 
-**Markers catch one of the three cases of missed abuse.** The other two need something Pivot can't see in a single item:
+**Markers catch one of the three cases of missed abuse from a single item.** The other two need more:
 
-- **Case 3** is a pattern across many accounts. Pivot already links addresses that share an inbox or a small network. It doesn't yet notice a page full of similar new accounts.
+- **Case 3** is a pattern across many accounts. Pivot already links addresses that share an inbox or a small network. It also notices three or more similar names at common providers. A wave with unrelated names is still missed.
 - **Case 4** needs the domain's age, which means a lookup. Marking a page sends nothing out, so the marker can't know. The card behind the ring could suggest checking the domain's age when an email uses its own domain.
 
 These are descriptions of today's behavior, not goals. If a change improves a case, update the expected marker.

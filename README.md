@@ -35,7 +35,11 @@ It needs Chrome 119 or later. There's nothing to build, and no account or key to
 | Domain ending | Domains, emails | A short list that ships with Pivot | Yes |
 | Domain age and registrar | Domains, emails | Registry records through [rdap.org](https://about.rdap.org/) | Only if you turn on **Also flag new domains while marking** |
 
-Pivot also points out connections on the page, such as several email addresses that lead to the same inbox.
+Pivot also points out connections on the page, such as several email addresses that lead to the same inbox, or three or more with nearly the same name.
+
+**Work through a wave of signups** in the side panel turns those into a checklist, and ends with a suggestion, which can be to leave the accounts alone. It compares only what's on the page.
+
+Under **Pivot further** you can save links to your team's own search tools, with `{ip}`, `{email}` or `{domain}` where the item goes. They stay on your computer.
 
 ## What leaves your browser
 
@@ -44,6 +48,7 @@ Pivot also points out connections on the page, such as several email addresses t
 | Pivot marks a page | Nothing from the page | |
 | Pivot marks a page, with **Also flag new domains while marking** on (it starts off) | The registered domains you can see, such as example.com. Never the full link or the name in an email | rdap.org and each domain's registry |
 | You open an item in the panel | The registered domain. Nothing for IP addresses, or for email addresses at big providers such as Gmail | rdap.org and the domain's registry |
+| You press **Check domains** in the signup checklist | The registered domains named beside the button | rdap.org and each domain's registry |
 | You open a **Pivot further** link | The item shown beside the link. For a web search on an email, that's the whole address | The site you open |
 
 Pivot has no server of its own and collects nothing. Check your employer's rules before you look up user data with any outside tool.
@@ -57,7 +62,7 @@ VPNs, home-connection proxies, phishing or malware reports, page content, and wh
 - [Scope](docs/scope.md): who Pivot is for, what it leaves out, and the decisions so far
 - [Test cases](docs/test-cases.md): five cases from public incidents, and how Pivot does on each
 - [Data sources](docs/data-sources.md): what Pivot uses, what it can't, and why
-- [Runbooks](docs/runbooks.md): where Pivot is heading, from single items to guided steps
+- [Runbooks](docs/runbooks.md): the signup checklist, how it decides, and where it goes next
 - [Adding a source](docs/adding-a-source.md): each check is one small file
 
 ## Development

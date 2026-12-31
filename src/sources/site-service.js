@@ -46,6 +46,7 @@ export default {
     const name = service?.name ?? suffix;
     return {
       level: "notable",
+      service: name,
       headline: `Anyone can publish on ${name}`,
       shows: `The reputation and age of ${service?.domain ?? suffix} belong to the service, not to whoever made this page.`,
       doesntProve:

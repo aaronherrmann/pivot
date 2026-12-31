@@ -2,6 +2,8 @@ import { detect } from "./lib/detect.js";
 import { combine } from "./lib/combine.js";
 import { createContext } from "./lib/data.js";
 import { EVERY_SITE, patternFor, scannedPatterns } from "./lib/sites.js";
+import { problemWith, teamSearches } from "./lib/team-links.js";
+import { createWaveView } from "./wave-view.js";
 import { SEARCHES } from "./data/searches.js";
 import { sources } from "./sources/index.js";
 
@@ -99,6 +101,20 @@ const RELATED = {
     doesntProve: "Coworkers, classmates and customers of the same provider share a domain too.",
     checkNext: "Find out what the domain is. A real company or school explains the match. A blank or brand-new site doesn't.",
   }),
+  service: (n, { name }) => ({
+    level: "context",
+    headline: `${n} other link${n === 1 ? "" : "s"} on that page use${n === 1 ? "s" : ""} ${name}`,
+    shows: "Several people or accounts are sharing pages made with the same service.",
+    doesntProve: `Millions of people use ${name}, so this alone doesn't connect them.`,
+    checkNext: "Open the pages safely and compare them. The same design, text or destination is what would connect them.",
+  }),
+  name: (n, { of }) => ({
+    level: "notable",
+    headline: `Similar name to ${n} other${n === 1 ? "" : "s"}, of ${of} common email addresses on that page`,
+    shows: "Without dots, dashes and ending numbers, these names are the same or one letter apart. People who make accounts in bulk often number them like this.",
+    doesntProve: `Common names repeat by chance, more so on long lists.${of > 300 ? " This list is long, so treat it as a hint only." : ""} Pivot compared only the addresses on that page.`,
+    checkNext: "Look for a second match, such as signup time, IP address or the same first action. Your own tool can show signups that aren't on the page.",
+  }),
   network: (n) => ({
     level: "context",
     headline: `Same small network as ${others(n)}`,
@@ -120,13 +136,63 @@ function failure(source, error) {
 }
 
 let currentRun = 0;
+let current = null;
+
+// ---- Deeper searches, including links the person saved to their team's own tools
+
+let teamLinks = (await chrome.storage.local.get("teamLinks")).teamLinks ?? [];
+
+function showSearches() {
+  if (current) {
+    const searches = [...teamSearches(current, teamLinks), ...SEARCHES[current.type].map((make) => make(current))];
+    $("searches").replaceChildren(
+      ...searches.map(({ name, finds, url, item }) =>
+        el(
+          "li",
+          {},
+          el("a", { href: url, target: "_blank", rel: "noreferrer" }, name, el("span", { textContent: finds }), el("span", { textContent: `Sees: ${item}` })),
+        ),
+      ),
+    );
+  }
+  $("team-links").replaceChildren(
+    ...teamLinks.map((link) => {
+      const remove = el("button", { type: "button", className: "quiet", textContent: "Remove", ariaLabel: `Remove ${link.name}` });
+      remove.addEventListener("click", () => saveTeamLinks(teamLinks.filter((other) => other !== link)));
+      return el("li", {}, el("span", { textContent: link.name }), remove);
+    }),
+  );
+}
+
+function saveTeamLinks(links) {
+  teamLinks = links;
+  chrome.storage.local.set({ teamLinks });
+  showSearches();
+}
+
+$("team-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const link = { name: $("team-name").value.trim(), address: $("team-address").value.trim() };
+  const problem = problemWith(link);
+  $("team-problem").textContent = problem ?? "";
+  if (problem) return;
+  event.target.reset();
+  saveTeamLinks([...teamLinks, link]);
+});
+
+$("copy").addEventListener("click", async () => {
+  await navigator.clipboard.writeText(current.value);
+  $("copy").textContent = "Copied";
+  setTimeout(() => ($("copy").textContent = "Copy"), 1500);
+});
+
 
 async function explain(indicator, related = []) {
   const run = ++currentRun;
   const active = sources.filter((s) => s.applies(indicator));
-  const results = related.map(({ kind, values }) => ({
+  const results = related.map(({ kind, values, ...details }) => ({
     source: { name: "On that page" },
-    result: { ...RELATED[kind](values.length), items: values.slice(0, 12) },
+    result: { ...RELATED[kind](values.length, details), items: values.slice(0, 12) },
     index: -1,
   }));
   let done = 0;
@@ -139,17 +205,10 @@ async function explain(indicator, related = []) {
       el("dd", { textContent: indicator.reserved ? "Nothing. Internal addresses are never looked up" : s.sends }),
     ]),
   );
-  $("searches").replaceChildren(
-    ...SEARCHES[indicator.type].map((make) => {
-      const { name, finds, url, item } = make(indicator);
-      return el(
-        "li",
-        {},
-        el("a", { href: url, target: "_blank", rel: "noreferrer" }, name, el("span", { textContent: finds }), el("span", { textContent: `Sees: ${item}` })),
-      );
-    }),
-  );
+  current = indicator;
+  showSearches();
   $("further").hidden = Boolean(indicator.reserved);
+  $("site").open = false;
   $("report").hidden = false;
   scrollTo(0, 0);
 
@@ -181,6 +240,7 @@ async function explain(indicator, related = []) {
 }
 
 function show(text, related) {
+  waveView.hide();
   const found = detect(text, context.domains);
   $("input").value = found.length === 1 ? found[0].value : text.trim().slice(0, 200);
   $("intro").hidden = true;
@@ -217,10 +277,25 @@ $("form").addEventListener("submit", (event) => {
 
 $("example").addEventListener("click", () => chrome.tabs.create({ url: chrome.runtime.getURL("src/example.html") }));
 
+const waveView = createWaveView({
+  section: $("wave"),
+  el,
+  itemButton,
+  getTabId: () => siteTabId,
+  onShow: () => {
+    $("site").open = false;
+    $("input").value = "";
+    currentRun++;
+    for (const id of ["intro", "choices", "report"]) $(id).hidden = true;
+  },
+});
+$("start-wave").addEventListener("click", waveView.show);
+
 // ---- Turning markers on and off. Chrome shows its own permission prompt.
 
 const { id: windowId } = await chrome.windows.getCurrent();
 let siteUrl = null;
+let siteTabId = null;
 
 function action(text, className, run) {
   const button = el("button", { type: "button", className, textContent: text });
@@ -281,6 +356,7 @@ function handleRequest(request) {
 function handleSite(site) {
   if (!site || site.windowId !== windowId) return;
   siteUrl = site.url;
+  siteTabId = site.tabId;
   showSite();
 }
 chrome.storage.session.onChanged.addListener((changes) => {

@@ -66,6 +66,7 @@ Orange means "worth a look". It never means "bad", and a ring never means "safe"
 - Domains, IP addresses and emails that appear in a page as text or links
 - Explaining what kind of thing each one is: a mobile carrier, a hosting company, a form builder, a throwaway inbox
 - Connections between items on the same page, such as two addresses that lead to one inbox
+- A checklist for a wave of similar signups, which works from the page alone
 - Links out to deeper searches the reviewer chooses to run
 - Optional checks that use a reviewer's own key, off by default
 
@@ -113,10 +114,9 @@ Answer these before building:
 
 These are proposals, based on where [the test cases](test-cases.md) fall short today.
 
-1. **Notice patterns across a page,** such as many similar new accounts. No single item gives these away.
-2. **Suggest checking domain age** when an email uses its own domain, since a lapsed domain can hand an account to a stranger.
-3. **Cover more mobile carriers,** so the shared address warning appears wherever it should.
-4. **Try it on real review tools,** and see how many markers turn orange on an ordinary page.
+1. **Suggest checking domain age** when an email uses its own domain, since a lapsed domain can hand an account to a stranger.
+2. **Cover more mobile carriers,** so the shared address warning appears wherever it should.
+3. **Try it on real review tools,** and see how many markers turn orange on an ordinary page.
 
 ## Where this is heading
 

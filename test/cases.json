@@ -132,5 +132,29 @@
       "select": "pineapple.com",
       "why": "Contains a famous name by accident"
     }
+  ],
+  "pages": [
+    {
+      "id": "bulk-signups-page",
+      "title": "A wave of signups, seen together",
+      "emails": [
+        "pivotdemo.sunny01@outlook.com",
+        "pivotdemosunny02@hotmail.com",
+        "pivotdemo-sunny03@outlook.com",
+        "new.user.0193@outlook.com"
+      ],
+      "orange": 3
+    },
+    {
+      "id": "ordinary-page",
+      "title": "Ordinary signups, seen together",
+      "emails": [
+        "john.smith1@gmail.com",
+        "johnsmith22@outlook.com",
+        "maria.lopez@gmail.com",
+        "mario.lopes@gmail.com"
+      ],
+      "orange": 0
+    }
   ]
 }

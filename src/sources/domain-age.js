@@ -78,6 +78,7 @@ export default {
       return {
         level: "notable",
         signal: true,
+        isNew: true,
         headline: `${domain} was registered ${describeAge(days)}`,
         shows: "This is a new registration. Throwaway sites for scams and spam are often this new.",
         doesntProve:

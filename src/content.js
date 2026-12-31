@@ -17,6 +17,7 @@
   const RELATED = {
     inbox: (n) => `Same inbox as ${n} other address${n === 1 ? "" : "es"} on this page`,
     domain: (n) => `${n} other address${n === 1 ? "" : "es"} on this page use${n === 1 ? "s" : ""} the same domain`,
+    service: (n, name) => `${n} other link${n === 1 ? "" : "s"} on this page use${n === 1 ? "s" : ""} ${name}`,
     network: (n) => `${n} other address${n === 1 ? "" : "es"} on this page ${n === 1 ? "is" : "are"} in the same small network`,
   };
 
@@ -173,9 +174,44 @@
   }
 
   const relatedTo = (item) =>
-    item.connections
-      .map(({ kind, key }) => ({ kind, values: [...(groups.get(key) ?? [])].filter((v) => v !== item.value.toLowerCase()) }))
-      .filter(({ values }) => values.length);
+    [
+      ...item.connections.map(({ kind, key, member, name }) => ({
+        kind,
+        name,
+        values: [...(groups.get(key) ?? [])].filter((v) => v !== member),
+      })),
+      ...similarTo(item),
+    ].filter(({ values }) => values.length);
+
+  // ---- Emails that look like variations of one name
+
+  const LONG_LIST = 300; // Keep in step with src/lib/patterns.js.
+  let similar = { compared: 0, groups: [] };
+  let comparedEmails = "";
+
+  function similarTo(item) {
+    if (item.type !== "email") return [];
+    const own = item.value.toLowerCase();
+    return similar.groups
+      .filter(({ members }) => members.includes(own))
+      .map(({ members }) => ({ kind: "name", of: similar.compared, values: members.filter((m) => m !== own) }));
+  }
+
+  async function compareNames(marks) {
+    const emails = [...new Set(marks.filter(({ item }) => item.type === "email").map(({ item }) => item.value.toLowerCase()))].sort();
+    const key = emails.join(" ");
+    if (key === comparedEmails) return;
+    comparedEmails = key;
+    const found = await send({ type: "names", emails });
+    if (!found || stopped || key !== comparedEmails) return;
+    similar = found;
+    refresh();
+  }
+
+  const similarText = ({ values, of }) =>
+    `Similar name to ${values.length} other${values.length === 1 ? "" : "s"}, of ${of} common email addresses on this page`;
+  const isReason = (r) => r.kind === "inbox" || (r.kind === "name" && r.of <= LONG_LIST);
+  const describe = (r) => (r.kind === "name" ? similarText(r) : RELATED[r.kind](r.values.length, r.name));
 
   const agesFor = (item) => item.domains.map((domain) => ages.get(domain)).filter(Boolean);
   const signsFor = (item) => agesFor(item).reduce((total, age) => total + age.signs, item.signs);
@@ -183,7 +219,7 @@
   const reasonsFor = (item) => [
     ...item.reasons,
     ...agesFor(item).flatMap((age) => age.reasons),
-    ...relatedTo(item).filter((r) => r.kind === "inbox").map((r) => RELATED.inbox(r.values.length)),
+    ...relatedTo(item).filter(isReason).map(describe),
   ];
 
   // ---- Automatic age checks, off unless the person turned them on
@@ -229,11 +265,12 @@
     groups.clear();
     const marks = [...marksOf.values()].flat();
     for (const { item } of marks) {
-      for (const { key } of item.connections) {
+      for (const { key, member } of item.connections) {
         if (!groups.has(key)) groups.set(key, new Set());
-        groups.get(key).add(item.value.toLowerCase());
+        groups.get(key).add(member);
       }
     }
+    compareNames(marks);
     const notable = new Set();
     for (const mark of marks) {
       const { item, button } = mark;
@@ -306,7 +343,7 @@
       ...item.background,
       ...agesFor(item).flatMap((age) => age.background),
       ...(unasked ? ["Domain age not checked yet"] : []),
-      ...related.filter((r) => r.kind !== "inbox").map((r) => RELATED[r.kind](r.values.length)),
+      ...related.filter((r) => !isReason(r)).map(describe),
     ];
 
     const make = (tag, text, className = "") => Object.assign(document.createElement(tag), { textContent: text, className });
@@ -381,7 +418,19 @@
     host.remove();
   }
 
+  /** What this frame shows, for the checklist in the side panel. A row usually means one account. */
+  function summarize() {
+    const rows = new Map();
+    return [...marksOf.values()].flat().map(({ item, element }) => {
+      const row = element.closest("tr, [role=row], li, article") ?? element;
+      if (!rows.has(row)) rows.set(row, `${frameId}:${rows.size}`);
+      return { ...item, row: rows.get(row) };
+    });
+  }
+  const frameId = Math.random().toString(36).slice(2);
+
   chrome.runtime.onMessage.addListener((message) => {
+    if (message.type === "summarize" && !stopped) send({ type: "summary", id: message.id, items: summarize() });
     if (message.type !== "stop" || stopped) return;
     // Frames built from inline HTML have no address of their own, but share their page's origin.
     const site = URL.canParse(origin) ? new URL(origin).hostname : null;

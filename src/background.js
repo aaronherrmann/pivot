@@ -1,6 +1,7 @@
 // Opens the side panel, scans pages the person has turned Pivot on for, and keeps the two in step.
 import { createContext } from "./lib/data.js";
 import { createAgeChecker } from "./lib/ages.js";
+import { findSimilarNames } from "./lib/patterns.js";
 import { createScanner } from "./lib/scan.js";
 import { scannedPatterns } from "./lib/sites.js";
 
@@ -32,7 +33,7 @@ function openPanel(windowId, request) {
 // The address is only readable on sites the person allowed, or just after they click Pivot.
 async function noteSite(tabId) {
   const tab = await chrome.tabs.get(tabId).catch(() => null);
-  if (tab?.active) chrome.storage.session.set({ site: { windowId: tab.windowId, url: tab.url ?? null } });
+  if (tab?.active) chrome.storage.session.set({ site: { windowId: tab.windowId, tabId, url: tab.url ?? null } });
 }
 
 async function updateMarkers() {
@@ -82,6 +83,8 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
   if (message.type === "pivot") {
     openPanel(sender.tab.windowId, { text: message.text, related: message.related });
     noteSite(sender.tab.id);
+  } else if (message.type === "names") {
+    reply(findSimilarNames(message.emails));
   } else if (message.type === "count") {
     chrome.action.setBadgeBackgroundColor({ color: "#8a4b00" });
     chrome.action.setBadgeText({ tabId: sender.tab.id, text: message.count ? String(message.count) : "" });
@@ -95,9 +98,10 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     );
   } else if (message.type === "ages") {
     // Check the setting here too, so no page can cause a lookup while it's off.
+    // The side panel asks only when the person presses its button.
     const work = chrome.storage.local
       .get("checkAges")
-      .then(async ({ checkAges }) => (checkAges ? (await getTools()).checkAges(message.domains) : null));
+      .then(async ({ checkAges }) => (checkAges || sender.url === chrome.runtime.getURL("src/panel.html") ? (await getTools()).checkAges(message.domains) : null));
     return replyWith(reply, work);
   }
 });

@@ -6,32 +6,32 @@ import { warningSigns } from "./combine.js";
 import { isUnder } from "./domains.js";
 import { ipv4ToNumber, ipv6Groups } from "./ip.js";
 import { BRANDS, EMAIL_PROVIDERS, PUBLISHING_SERVICES, SAME_INBOX, SHORTENERS } from "../data/services.js";
+import { inboxOf } from "./patterns.js";
 import { sources } from "../sources/index.js";
 
 const localSources = sources.filter((s) => s.local);
 
-/** What connects this item to others on the same page. */
-function connections(indicator) {
+/**
+ * What connects this item to others on the same page. Items with the same key are connected,
+ * and `member` is what makes two of them different.
+ */
+function connections(indicator, results) {
+  const member = indicator.value.toLowerCase();
   if (indicator.type === "ip") {
-    if (indicator.reserved) return [];
     const network =
       indicator.version === 4
         ? Math.floor(ipv4ToNumber(indicator.value) / 256)
         : ipv6Groups(indicator.value).slice(0, 4).join(":");
-    return [{ kind: "network", key: `network:${network}` }];
+    return [{ kind: "network", key: `network:${network}`, member }];
   }
   if (indicator.type === "email") {
     const out = [];
-    const rules = SAME_INBOX.get(indicator.domain);
-    if (rules) {
-      let local = indicator.value.slice(0, indicator.value.lastIndexOf("@")).toLowerCase().split("+")[0];
-      if (rules.ignoresDots) local = local.replaceAll(".", "");
-      out.push({ kind: "inbox", key: `inbox:${local}@${rules.domain}` });
-    }
-    if (!EMAIL_PROVIDERS.has(indicator.domain)) out.push({ kind: "domain", key: `domain:${indicator.registrable}` });
+    if (SAME_INBOX.has(indicator.domain)) out.push({ kind: "inbox", key: `inbox:${inboxOf(indicator.value)}`, member });
+    if (!EMAIL_PROVIDERS.has(indicator.domain)) out.push({ kind: "domain", key: `domain:${indicator.registrable}`, member });
     return out;
   }
-  return [];
+  const name = results.find((r) => r?.service)?.service;
+  return name ? [{ kind: "service", key: `service:${name}`, name, member: indicator.value + indicator.path }] : [];
 }
 
 const WELL_KNOWN = [
@@ -64,7 +64,8 @@ async function glance(indicator, context) {
     background: shown.filter((r) => !stands(r)).map((r) => r.headline),
     signs: warningSigns(results).length,
     domains: [domainToCheck(indicator, context)].filter(Boolean),
-    connections: connections(indicator),
+    connections: connections(indicator, results),
+    shared: results.some((r) => r?.quiet), // Many ordinary people have this in common.
   };
 }
 
