@@ -1,5 +1,6 @@
 // When a domain was registered, from the public registry (RDAP, the replacement for WHOIS).
-import { EMAIL_PROVIDERS } from "../data/services.js";
+import { isUnder } from "../lib/domains.js";
+import { EMAIL_PROVIDERS, PUBLISHING_SERVICES } from "../data/services.js";
 
 const DAY = 86_400_000;
 const NEW_DAYS = 90;
@@ -91,12 +92,15 @@ export default {
       };
     }
 
-    const shared = indicator.type === "domain" && domains.sharedSuffix(indicator.value);
+    const shared =
+      indicator.type === "domain" &&
+      (domains.sharedSuffix(indicator.value) ||
+        PUBLISHING_SERVICES.some((s) => isUnder(indicator.value, s.domain)));
     return {
       level: "context",
       headline: `${domain} was registered ${describeAge(days)}`,
       shows: shared
-        ? "This is the age of the hosting service, not of the page you selected."
+        ? "This is the age of the service that hosts it, not of the page you selected."
         : "The domain isn't new, so it wasn't set up just for this week's activity.",
       doesntProve:
         "Age doesn't make it safe. Old domains get hacked, sold, and used to host other people's content.",

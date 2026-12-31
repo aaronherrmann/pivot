@@ -35,6 +35,9 @@ test("domain age: new, old, and registered again", async () => {
   assert.equal(old.result.level, "context");
   assert.match(old.result.headline, /25 years/);
 
+  const form = await run("domain-age", "form.jotform.com", rdap("jotform.com", { registration: "2005-11-09" }));
+  assert.match(form.result.shows, /not of the page/);
+
   const again = await run(
     "domain-age",
     "me@old.com",
